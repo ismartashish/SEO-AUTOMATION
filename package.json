@@ -1,0 +1,21 @@
+{
+  "name": "seo-intelligence-platform",
+  "version": "1.0.0",
+  "description": "AI-Powered Complete SEO Audit, Search Engine Analytics & SEO Improvement Automation Platform",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "start": "npm run start:backend",
+    "start:backend": "npm --prefix backend run dev",
+    "start:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend run test",
+    "test:all": "npm --prefix backend run test && npm --prefix backend run test:integration && npm --prefix backend run test:security"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

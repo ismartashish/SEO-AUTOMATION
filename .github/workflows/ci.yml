@@ -1,0 +1,57 @@
+name: Continuous Integration & Security Suite
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Backend Dependencies
+        working-directory: ./backend
+        run: npm install
+
+      - name: Run Backend Unit Tests
+        working-directory: ./backend
+        run: npm run test
+
+      - name: Run Security Tests (SSRF & Auth)
+        working-directory: ./backend
+        run: npm run test:security
+
+      - name: Run Fixture Website Integration Tests
+        working-directory: ./backend
+        run: npm run test:integration
+
+      - name: Build Backend
+        working-directory: ./backend
+        run: npm run build
+
+      - name: Install & Build Frontend
+        working-directory: ./frontend
+        run: |
+          npm install
+          npm run build
