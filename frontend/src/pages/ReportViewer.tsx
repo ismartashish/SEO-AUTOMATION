@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { api } from '../services/api';
+import { api, API_BASE } from '../services/api';
 import { BrowserCrypto } from '../crypto/webCrypto';
 import {
   Download,
@@ -90,7 +90,7 @@ export const ReportViewer: React.FC = () => {
   };
 
   const handleExport = (format: 'html' | 'json' | 'csv-issues' | 'csv-urls') => {
-    window.open(`/api/v1/audits/${id}/export/${format}`, '_blank');
+    window.open(`${API_BASE}/audits/${id}/export/${format}`, '_blank');
   };
 
   if (loading) {

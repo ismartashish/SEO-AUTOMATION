@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import morgan from 'morgan';
+import fs from 'fs';
+import path from 'path';
 import { config } from './config';
 import authRoutes from './api/auth';
 import auditRoutes from './api/audits';
@@ -16,6 +18,13 @@ import { errorHandler } from './middleware/errorHandler';
 
 export const createApp = (): Express => {
   const app = express();
+  app.set('trust proxy', 1);
+
+  const allowedOrigins = [
+    ...config.frontendUrl.split(',').map(u => u.trim()).filter(Boolean),
+    'http://localhost:5173',
+    'http://localhost:3000',
+  ];
 
   // Security headers with Helmet
   app.use(
@@ -26,7 +35,7 @@ export const createApp = (): Express => {
           scriptSrc: ["'self'", "'unsafe-inline'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:', 'https:'],
-          connectSrc: ["'self'", config.frontendUrl],
+          connectSrc: ["'self'", ...allowedOrigins, 'https://*.onrender.com'],
         },
       },
       crossOriginEmbedderPolicy: false,
@@ -36,7 +45,7 @@ export const createApp = (): Express => {
   // CORS configuration
   app.use(
     cors({
-      origin: [config.frontendUrl, 'http://localhost:5173', 'http://localhost:3000'],
+      origin: true,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Share-Token'],
@@ -65,6 +74,21 @@ export const createApp = (): Express => {
   app.use('/api/v1/search', searchRoutes);
   app.use('/api/v1/integrations', integrationRoutes);
   app.use('/api/v1/schedules', scheduleRoutes);
+
+  // Explicit JSON 404 for unknown API endpoints (prevents SPA HTML fallback on /api/*)
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Serve built frontend static bundle & SPA fallback in unified deployments (e.g. Render Web Service)
+  const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
+  const indexHtmlPath = path.join(frontendDistPath, 'index.html');
+  if (fs.existsSync(indexHtmlPath)) {
+    app.use(express.static(frontendDistPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(indexHtmlPath);
+    });
+  }
 
   // Error handling middleware
   app.use(errorHandler);

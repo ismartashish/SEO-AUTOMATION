@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API_BASE = '/api/v1';
+const rawApiUrl = (import.meta as any).env?.VITE_API_URL?.trim();
+export const API_BASE = rawApiUrl
+  ? `${rawApiUrl.replace(/\/+$/, '').replace(/\/api\/v1$/, '')}/api/v1`
+  : '/api/v1';
 
 export const api = axios.create({
   baseURL: API_BASE,
@@ -19,10 +22,20 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (
+      typeof response.data === 'string' &&
+      response.data.trim().toLowerCase().startsWith('<!doctype html')
+    ) {
+      return Promise.reject(
+        new Error('Backend API is unreachable (received HTML instead of JSON). Ensure the backend server is running.')
+      );
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
       try {
         const refreshRes = await axios.post(`${API_BASE}/auth/refresh`, {}, { withCredentials: true });

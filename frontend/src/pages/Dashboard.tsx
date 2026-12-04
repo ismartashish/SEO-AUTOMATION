@@ -53,9 +53,14 @@ export const Dashboard: React.FC = () => {
         competitorDomains: [],
       });
 
-      navigate(`/audits/${res.data.auditId}/progress`);
+      const auditId = res.data?.auditId;
+      if (!auditId || typeof auditId !== 'string') {
+        throw new Error('Invalid server response: missing auditId. Check backend API connection.');
+      }
+
+      navigate(`/audits/${auditId}/progress`);
     } catch (err: any) {
-      setQuickError(err.response?.data?.error || 'Failed to start audit.');
+      setQuickError(err.response?.data?.error || err.message || 'Failed to start audit.');
     } finally {
       setQuickLoading(false);
     }

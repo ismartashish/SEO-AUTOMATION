@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Loader2, Globe, CheckCircle2, ShieldCheck, Activity, AlertCircle, RefreshCw } from 'lucide-react';
-import { api } from '../services/api';
+import { api, API_BASE } from '../services/api';
 
 export const LiveProgress: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -28,7 +28,10 @@ export const LiveProgress: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || id === 'undefined' || id === 'null') {
+      setErrorMessage('Invalid audit ID. The backend API could not be reached — please launch a new audit.');
+      return;
+    }
 
     let eventSource: EventSource | null = null;
     let pollInterval: any = null;
@@ -48,8 +51,8 @@ export const LiveProgress: React.FC = () => {
     try {
       const token = localStorage.getItem('accessToken');
       const sseUrl = token && token !== 'null'
-        ? `/api/v1/audits/${id}/progress?token=${token}`
-        : `/api/v1/audits/${id}/progress`;
+        ? `${API_BASE}/audits/${id}/progress?token=${token}`
+        : `${API_BASE}/audits/${id}/progress`;
       eventSource = new EventSource(sseUrl);
 
       eventSource.onmessage = (event) => {

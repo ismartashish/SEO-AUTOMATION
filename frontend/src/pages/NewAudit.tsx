@@ -45,10 +45,13 @@ export const NewAudit: React.FC = () => {
         competitorDomains: competitors,
       });
 
-      const auditId = res.data.auditId;
+      const auditId = res.data?.auditId;
+      if (!auditId || typeof auditId !== 'string') {
+        throw new Error('Invalid server response: missing auditId. Check backend API connection.');
+      }
       navigate(`/audits/${auditId}/progress`);
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to start audit. Check target URL and SSRF constraints.');
+      setError(err.response?.data?.error || err.message || 'Failed to start audit. Check target URL and SSRF constraints.');
     } finally {
       setLoading(false);
     }
