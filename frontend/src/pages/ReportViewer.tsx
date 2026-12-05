@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api, API_BASE } from '../services/api';
+import { exportClientReport, isStaticMode } from '../services/clientSeoEngine';
 import { BrowserCrypto } from '../crypto/webCrypto';
 import {
   Download,
@@ -90,6 +91,10 @@ export const ReportViewer: React.FC = () => {
   };
 
   const handleExport = (format: 'html' | 'json' | 'csv-issues' | 'csv-urls') => {
+    if (isStaticMode() || String(id).startsWith('local_')) {
+      exportClientReport(report, format);
+      return;
+    }
     window.open(`${API_BASE}/audits/${id}/export/${format}`, '_blank');
   };
 

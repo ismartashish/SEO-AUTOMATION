@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Loader2, Globe, CheckCircle2, ShieldCheck, Activity, AlertCircle, RefreshCw } from 'lucide-react';
 import { api, API_BASE } from '../services/api';
+import { isStaticMode } from '../services/clientSeoEngine';
 
 export const LiveProgress: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -47,40 +48,43 @@ export const LiveProgress: React.FC = () => {
       }, 1000);
     };
 
-    // 1. Setup Server-Sent Events (SSE)
-    try {
-      const token = localStorage.getItem('accessToken');
-      const sseUrl = token && token !== 'null'
-        ? `${API_BASE}/audits/${id}/progress?token=${token}`
-        : `${API_BASE}/audits/${id}/progress`;
-      eventSource = new EventSource(sseUrl);
+    // 1. Setup Server-Sent Events (SSE) only when connected to live Node backend
+    const useLocalMode = isStaticMode() || id.startsWith('local_');
+    if (!useLocalMode) {
+      try {
+        const token = localStorage.getItem('accessToken');
+        const sseUrl = token && token !== 'null'
+          ? `${API_BASE}/audits/${id}/progress?token=${token}`
+          : `${API_BASE}/audits/${id}/progress`;
+        eventSource = new EventSource(sseUrl);
 
-      eventSource.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          setProgress((prev: any) => ({ ...prev, ...data }));
+        eventSource.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            setProgress((prev: any) => ({ ...prev, ...data }));
 
-          if (data.status === 'completed' || data.progressPercent === 100) {
-            onAuditCompleted();
-          } else if (data.status === 'failed') {
-            setErrorMessage(data.error || 'Crawl failed to complete.');
-            if (eventSource) eventSource.close();
-            if (pollInterval) clearInterval(pollInterval);
+            if (data.status === 'completed' || data.progressPercent === 100) {
+              onAuditCompleted();
+            } else if (data.status === 'failed') {
+              setErrorMessage(data.error || 'Crawl failed to complete.');
+              if (eventSource) eventSource.close();
+              if (pollInterval) clearInterval(pollInterval);
+            }
+          } catch (err) {
+            console.error('Error parsing SSE progress:', err);
           }
-        } catch (err) {
-          console.error('Error parsing SSE progress:', err);
-        }
-      };
+        };
 
-      eventSource.onerror = () => {
-        // Soft error: don't navigate away; fallback polling below will track the job
-        if (eventSource) {
-          eventSource.close();
-          eventSource = null;
-        }
-      };
-    } catch {
-      // SSE not available, rely on polling
+        eventSource.onerror = () => {
+          // Soft error: don't navigate away; fallback polling below will track the job
+          if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+          }
+        };
+      } catch {
+        // SSE not available, rely on polling
+      }
     }
 
     // 2. Resilient Polling Fallback
@@ -119,7 +123,7 @@ export const LiveProgress: React.FC = () => {
           if (pollInterval) clearInterval(pollInterval);
         }
       }
-    }, 1500);
+    }, useLocalMode ? 500 : 1500);
 
     return () => {
       if (eventSource) eventSource.close();
