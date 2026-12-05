@@ -242,3 +242,5 @@ All endpoints are versioned under `/api/v1/`:
 ## 10. License
 
 Commercial Proprietary License. Built for internal agency operations and SaaS enterprise deployment.
+#   S E O - A U T O M A T I O N  
+ 
