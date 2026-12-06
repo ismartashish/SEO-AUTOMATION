@@ -12,6 +12,7 @@ import { GoogleSearchAdapter } from '../integrations/google/adapter';
 import { BingSearchAdapter } from '../integrations/bing/adapter';
 import { YahooSearchAdapter } from '../integrations/yahoo/adapter';
 import { SearchComparisonEngine } from '../integrations/searchComparison';
+import { OffPageIntelligenceEngine } from '../integrations/offPageIntelligence';
 import { ReportGenerator } from '../report/generator';
 import { AIStrategyService } from '../improvement/aiStrategy';
 import { TaskManager } from '../improvement/taskManager';
@@ -132,6 +133,7 @@ router.post(
           const bingData = await BingSearchAdapter.fetchSearchData(audit.rootUrl, undefined, crawlResult.pages);
           const yahooData = await YahooSearchAdapter.fetchSearchData(audit.rootUrl, undefined, crawlResult.pages);
           const comparison = SearchComparisonEngine.compare(googleData, bingData, yahooData);
+          const offPageData = OffPageIntelligenceEngine.analyze(audit.rootUrl, crawlResult.pages, issues, scores);
 
           audit.jobStatus = 'completed';
           audit.endDate = new Date();
@@ -171,6 +173,7 @@ router.post(
             sitemaps: crawlResult.sitemaps,
             searchComparison: comparison,
             googleSearchData: googleData,
+            offPageData,
           };
           auditReportsCache.set(auditId, fullReport);
           memoryStore.setReport(auditId, fullReport);
@@ -391,6 +394,7 @@ router.get(
         const bingData = await BingSearchAdapter.fetchSearchData(audit.rootUrl);
         const yahooData = await YahooSearchAdapter.fetchSearchData(audit.rootUrl);
         const comparison = SearchComparisonEngine.compare(googleData, bingData, yahooData);
+        const offPageData = OffPageIntelligenceEngine.analyze(audit.rootUrl, [], [], audit.scoreSummaries);
 
         report = {
           reportId: `REP-${id.slice(-8).toUpperCase()}`,
@@ -404,7 +408,15 @@ router.get(
           sitemaps: { declaredInRobots: [], discoveredSitemaps: [], totalUrlsListed: 0, validSitemapCount: 0, sitemapDetails: [], supplementaryFiles: { llmsTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, adsTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, securityTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, humansTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' } } },
           searchComparison: comparison,
           googleSearchData: googleData,
+          offPageData,
         };
+      } else if (!report.offPageData) {
+        report.offPageData = OffPageIntelligenceEngine.analyze(
+          report.websiteUrl || audit.rootUrl,
+          report.pages || [],
+          report.issues || [],
+          report.scores || audit.scoreSummaries
+        );
       }
 
       res.json({ report });

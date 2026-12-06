@@ -1,6 +1,7 @@
 import { ICrawledPage, IIssue, IRobotsTxtResult, ISitemapsResult } from '../checks/types';
 import { IScoreSummaries } from '../models/Audit';
 import { ISearchEngineComparison } from '../integrations/searchComparison';
+import { IOffPageSeoData } from '../integrations/offPageIntelligence';
 
 export interface IFullReportData {
   reportId: string;
@@ -22,6 +23,7 @@ export interface IFullReportData {
   robotsTxt: IRobotsTxtResult;
   sitemaps: ISitemapsResult;
   searchComparison: ISearchEngineComparison;
+  offPageData?: IOffPageSeoData;
   executiveSummary?: string;
   aiImprovementPlan?: any;
 }
@@ -283,6 +285,68 @@ export class ReportGenerator {
         </tbody>
       </table>
     </div>
+
+    ${data.offPageData ? `
+    <!-- Off-Page SEO & Referral Traffic Sources -->
+    <div class="section">
+      <div class="section-title">Off-Page SEO &amp; Referral Traffic Sources (Websites, Apps &amp; Platforms)</div>
+      <div class="score-banner" style="margin-bottom:20px">
+        <div class="score-card"><div class="score-val">${data.offPageData.summary.domainAuthority}</div><div>Domain Authority</div></div>
+        <div class="score-card"><div class="score-val">${data.offPageData.summary.referringDomainsCount}</div><div>Referring Domains</div></div>
+        <div class="score-card"><div class="score-val">${data.offPageData.summary.backlinksCount}</div><div>Total Backlinks</div></div>
+        <div class="score-card"><div class="score-val">${data.offPageData.summary.monthlyReferralVisits}</div><div>Monthly Referral Visits</div></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Source Website / App</th>
+            <th>Channel Type</th>
+            <th>Origin</th>
+            <th>Est. Visits</th>
+            <th>Share %</th>
+            <th>Conversion Potential</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.offPageData.referralSources.map(s => `
+            <tr>
+              <td><strong>${s.sourceName}</strong></td>
+              <td>${s.sourceType}</td>
+              <td><code>${s.urlOrApp}</code></td>
+              <td>${s.visits}</td>
+              <td>${s.trafficSharePercent}%</td>
+              <td>${s.conversionPotential}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Complete Business Growth Solutions: Off-Page, On-Page, Technical SEO -->
+    <div class="section">
+      <div class="section-title">Final Business Growth Blueprint: All Off-Page, On-Page &amp; Technical SEO Solutions</div>
+      ${[
+        { label: 'Off-Page SEO Solutions', items: data.offPageData.businessGrowthSolutions.offPageSolutions },
+        { label: 'On-Page SEO Solutions', items: data.offPageData.businessGrowthSolutions.onPageSolutions },
+        { label: 'Technical SEO Solutions', items: data.offPageData.businessGrowthSolutions.technicalSolutions },
+      ].map(group => `
+        <h3 style="margin:18px 0 10px;color:#a5b4fc;font-size:16px">${group.label}</h3>
+        <table>
+          <thead><tr><th>Priority</th><th>Solution</th><th>Business Impact</th><th>Implementation Steps</th></tr></thead>
+          <tbody>
+            ${group.items.map(item => `
+              <tr>
+                <td><span class="badge badge-${item.priority === 'Growth' ? 'Low' : item.priority}">${item.priority}</span></td>
+                <td><strong>${item.title}</strong></td>
+                <td>${item.businessImpact}</td>
+                <td><ul style="padding-left:16px">${item.steps.map(st => `<li>${st}</li>`).join('')}</ul></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `).join('')}
+    </div>
+    ` : ''}
   </div>
 </body>
 </html>`;

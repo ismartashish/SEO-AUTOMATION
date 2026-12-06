@@ -9,6 +9,7 @@ import { NewAudit } from './pages/NewAudit';
 import { LiveProgress } from './pages/LiveProgress';
 import { ReportViewer } from './pages/ReportViewer';
 import { SearchEngineDashboard } from './pages/SearchEngineDashboard';
+import { OffPageDashboard } from './pages/OffPageDashboard';
 import { ImprovementCenter } from './pages/ImprovementCenter';
 import { AuditHistory } from './pages/AuditHistory';
 import { Integrations } from './pages/Integrations';
@@ -29,6 +30,7 @@ export const App: React.FC = () => {
             <Route path="audits/:id/report" element={<ReportViewer />} />
             <Route path="search/:engine" element={<SearchEngineDashboard />} />
             <Route path="search/comparison" element={<SearchEngineDashboard />} />
+            <Route path="off-page" element={<OffPageDashboard />} />
             <Route path="improvement-center" element={<ImprovementCenter />} />
             <Route path="history" element={<AuditHistory />} />
             <Route path="integrations" element={<Integrations />} />

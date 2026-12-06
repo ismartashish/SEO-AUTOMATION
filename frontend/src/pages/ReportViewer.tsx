@@ -17,8 +17,13 @@ import {
   Lock,
   Loader2,
   BarChart3,
+  Share2,
 } from 'lucide-react';
 import { GSCPerformanceView } from '../components/GSCPerformanceView';
+import {
+  OffPageSEOView,
+  BusinessGrowthSolutionsSection,
+} from '../components/OffPageAndSolutionsView';
 
 export const ReportViewer: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -34,7 +39,7 @@ export const ReportViewer: React.FC = () => {
   const [encrypting, setEncrypting] = useState(false);
   const [encryptionSuccess, setEncryptionSuccess] = useState(false);
   const [passphrase, setPassphrase] = useState('');
-  const [viewerTab, setViewerTab] = useState<'gsc' | 'issues' | 'security'>('gsc');
+  const [viewerTab, setViewerTab] = useState<'gsc' | 'offpage' | 'issues' | 'security'>('gsc');
 
   useEffect(() => {
     let retries = 0;
@@ -217,7 +222,7 @@ export const ReportViewer: React.FC = () => {
       </div>
 
       {/* Interactive Module Navigation Bar */}
-      <div className="flex border-b border-slate-800 space-x-2">
+      <div className="flex flex-wrap border-b border-slate-800 gap-2">
         <button
           onClick={() => setViewerTab('gsc')}
           className={`flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
@@ -228,6 +233,18 @@ export const ReportViewer: React.FC = () => {
         >
           <BarChart3 className="w-4 h-4 text-blue-400" />
           <span>Google Search Console & Performance</span>
+        </button>
+
+        <button
+          onClick={() => setViewerTab('offpage')}
+          className={`flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
+            viewerTab === 'offpage'
+              ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10 rounded-t-xl'
+              : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'
+          }`}
+        >
+          <Share2 className="w-4 h-4 text-emerald-400" />
+          <span>Off-Page SEO & Referrals (Websites & Apps)</span>
         </button>
 
         <button
@@ -260,6 +277,14 @@ export const ReportViewer: React.FC = () => {
         <GSCPerformanceView
           targetUrl={report.websiteUrl}
           initialData={report.googleSearchData}
+        />
+      )}
+
+      {/* Tab 2: Off-Page SEO & Referral Sources */}
+      {viewerTab === 'offpage' && (
+        <OffPageSEOView
+          targetUrl={report.websiteUrl}
+          offPageData={report.offPageData}
         />
       )}
 
@@ -427,6 +452,14 @@ export const ReportViewer: React.FC = () => {
           )}
         </div>
       </div>
+      )}
+
+      {/* Final Concluding Report Section: All Off-Page, On-Page & Technical SEO Solutions for Business Growth */}
+      {report.offPageData?.businessGrowthSolutions && (
+        <BusinessGrowthSolutionsSection
+          websiteUrl={report.websiteUrl}
+          solutions={report.offPageData.businessGrowthSolutions}
+        />
       )}
     </div>
   );

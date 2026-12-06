@@ -10,6 +10,7 @@ import {
   Radio,
   Settings,
   ShieldCheck,
+  Share2,
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
@@ -17,6 +18,7 @@ export const Sidebar: React.FC = () => {
     { to: '/', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/audits/new', label: 'New SEO Audit', icon: PlusCircle },
     { to: '/search/comparison', label: 'Search Engines', icon: Search },
+    { to: '/off-page', label: 'Off-Page & Referrals', icon: Share2 },
     { to: '/improvement-center', label: 'Improvement Center', icon: CheckSquare },
     { to: '/history', label: 'Audit History', icon: History },
     { to: '/integrations', label: 'Integrations', icon: Radio },

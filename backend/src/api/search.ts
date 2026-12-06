@@ -8,6 +8,7 @@ import { GoogleSearchAdapter } from '../integrations/google/adapter';
 import { BingSearchAdapter } from '../integrations/bing/adapter';
 import { YahooSearchAdapter } from '../integrations/yahoo/adapter';
 import { SearchComparisonEngine } from '../integrations/searchComparison';
+import { OffPageIntelligenceEngine } from '../integrations/offPageIntelligence';
 
 const router = Router();
 
@@ -121,6 +122,36 @@ router.get(
       const yahoo = await YahooSearchAdapter.fetchSearchData(auditData.rootUrl, undefined, auditData.pages);
       const comparison = SearchComparisonEngine.compare(google, bing, yahoo);
       res.json(comparison);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Off-Page SEO & Referral Traffic Sources data
+router.get(
+  '/offpage/:auditId',
+  optionalAuth,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = String(req.params.auditId);
+      const memReport = memoryStore.getReport(id);
+      if (memReport?.offPageData) {
+        res.json(memReport.offPageData);
+        return;
+      }
+      const auditData = await findAuditData(id);
+      if (!auditData) {
+        res.status(404).json({ error: 'Audit not found.' });
+        return;
+      }
+      const offPage = OffPageIntelligenceEngine.analyze(
+        auditData.rootUrl,
+        auditData.pages,
+        memReport?.issues || [],
+        memReport?.scores
+      );
+      res.json(offPage);
     } catch (err) {
       next(err);
     }
