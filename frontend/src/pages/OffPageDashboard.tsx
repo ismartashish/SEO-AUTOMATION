@@ -10,6 +10,7 @@ export const OffPageDashboard: React.FC = () => {
   const [audits, setAudits] = useState<any[]>([]);
   const [selectedAuditId, setSelectedAuditId] = useState<string>('');
   const [offPageData, setOffPageData] = useState<any>(null);
+  const [topKeywords, setTopKeywords] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -33,8 +34,12 @@ export const OffPageDashboard: React.FC = () => {
     const fetchOffPage = async () => {
       setLoading(true);
       try {
-        const res = await api.get(`/search/offpage/${selectedAuditId}`);
-        setOffPageData(res.data);
+        const [offRes, gRes] = await Promise.all([
+          api.get(`/search/offpage/${selectedAuditId}`),
+          api.get(`/search/google/${selectedAuditId}`).catch(() => ({ data: null })),
+        ]);
+        setOffPageData(offRes.data);
+        setTopKeywords(gRes.data?.topKeywords || []);
       } catch (err) {
         console.error('Failed to load Off-Page SEO data:', err);
       } finally {
@@ -82,7 +87,7 @@ export const OffPageDashboard: React.FC = () => {
 
       {!loading && offPageData && (
         <>
-          <OffPageSEOView targetUrl={targetUrl} offPageData={offPageData} />
+          <OffPageSEOView targetUrl={targetUrl} offPageData={offPageData} topKeywords={topKeywords} />
           <BusinessGrowthSolutionsSection
             websiteUrl={targetUrl}
             solutions={offPageData.businessGrowthSolutions}

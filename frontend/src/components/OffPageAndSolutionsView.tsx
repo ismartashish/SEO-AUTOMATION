@@ -5,24 +5,33 @@ import {
   Smartphone,
   ExternalLink,
   TrendingUp,
-  Sparkles,
   Link2,
   CheckCircle2,
   AlertCircle,
-  Layers,
   Wrench,
   FileText,
   Rocket,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  Target,
+  Award,
 } from 'lucide-react';
 
 interface OffPageSEOViewProps {
   targetUrl: string;
   offPageData: any;
+  topKeywords?: any[];
 }
 
-export const OffPageSEOView: React.FC<OffPageSEOViewProps> = ({ targetUrl, offPageData }) => {
+export const OffPageSEOView: React.FC<OffPageSEOViewProps> = ({
+  targetUrl,
+  offPageData,
+  topKeywords = [],
+}) => {
   const [sourceFilter, setSourceFilter] = useState<string>('All');
+  const [expandedSourceIdx, setExpandedSourceIdx] = useState<number | null>(0);
 
   if (!offPageData) {
     return (
@@ -34,24 +43,44 @@ export const OffPageSEOView: React.FC<OffPageSEOViewProps> = ({ targetUrl, offPa
 
   const { summary, referralSources = [], backlinks = [], socialAndAppSignals = [] } = offPageData;
 
-  const sourceTypes = ['All', 'Social / App', 'Search Engine', 'AI Assistant', 'Referring Website', 'Developer / Community', 'Direct'];
+  const sourceTypes = [
+    'All',
+    'Search Engine',
+    'Social / App',
+    'AI Assistant',
+    'Referring Website',
+    'Developer / Community',
+    'Direct',
+  ];
   const filteredSources = referralSources.filter(
     (s: any) => sourceFilter === 'All' || s.sourceType === sourceFilter
   );
 
+  // Sort keywords strictly rankwise (#1 -> #50+)
+  const rankedKeywords = [...(topKeywords || [])].sort(
+    (a: any, b: any) => (a.position ?? 999) - (b.position ?? 999)
+  );
+
+  const getRankGrowthTip = (pos: number) => {
+    if (pos <= 3) return 'Top 3 Winner — Protect rank, add sitelinks & FAQ schema';
+    if (pos <= 10) return 'Quick Win (#4–#10) — Optimize <title> & H2 to double CTR';
+    if (pos <= 20) return 'Page 2 Opportunity (#11–#20) — Add dedicated section + internal links';
+    return 'Long-Term Growth — Build topical depth & authoritative backlinks';
+  };
+
   return (
     <div className="space-y-6">
-      {/* Summary Header & KPI Cards */}
+      {/* Top KPI Summary */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
               <Share2 className="w-5 h-5 text-emerald-400" />
-              <span>Off-Page SEO &amp; Referral Traffic Origins</span>
+              <span>Off-Page SEO, Traffic Origins &amp; Where to Invest</span>
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Tracks which external websites, mobile/social apps, AI assistants, and backlinks are driving visitors to{' '}
-              <span className="text-slate-200 font-mono">{targetUrl}</span>.
+              See which websites, apps, AI tools, and Google keywords send visitors to{' '}
+              <span className="text-slate-200 font-mono">{targetUrl}</span> — click any channel below to view its growth investment plan.
             </p>
           </div>
           <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 self-start md:self-auto">
@@ -94,16 +123,16 @@ export const OffPageSEOView: React.FC<OffPageSEOViewProps> = ({ targetUrl, offPa
         </div>
       </div>
 
-      {/* Where People Are Coming From (Websites & Apps Breakdown) */}
+      {/* Where People Are Coming From + Clickable Investment Strategy */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Smartphone className="w-4 h-4 text-blue-400" />
-              <span>Where Visitors Come From (Websites, Apps &amp; AI Channels)</span>
+              <span>Where People Come From &amp; Where to Invest to Grow More</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Source attribution across search engines, social/messaging apps, developer platforms, and external websites.
+              Click any website or app row (e.g., Google Search, LinkedIn App, ChatGPT) to inspect why visitors come and where to invest.
             </p>
           </div>
 
@@ -112,7 +141,10 @@ export const OffPageSEOView: React.FC<OffPageSEOViewProps> = ({ targetUrl, offPa
               <button
                 key={type}
                 type="button"
-                onClick={() => setSourceFilter(type)}
+                onClick={() => {
+                  setSourceFilter(type);
+                  setExpandedSourceIdx(0);
+                }}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
                   sourceFilter === type
                     ? 'bg-indigo-600 text-white shadow'
@@ -125,61 +157,185 @@ export const OffPageSEOView: React.FC<OffPageSEOViewProps> = ({ targetUrl, offPa
           </div>
         </div>
 
-        <div className="overflow-x-auto bg-slate-950 rounded-xl border border-slate-800">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-800 text-slate-400">
-                <th className="py-3 px-4">Referring Website / App</th>
-                <th className="py-3 px-4">Channel Type</th>
-                <th className="py-3 px-4">Origin Domain / App</th>
-                <th className="py-3 px-4 text-right">Est. Visits</th>
-                <th className="py-3 px-4 w-44">Traffic Share</th>
-                <th className="py-3 px-4">Conversion</th>
-                <th className="py-3 px-4">Trend</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {filteredSources.map((src: any, idx: number) => (
-                <tr key={idx} className="hover:bg-slate-900/40 transition">
-                  <td className="py-3 px-4 font-semibold text-white">{src.sourceName}</td>
-                  <td className="py-3 px-4">
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/30">
-                      {src.sourceType}
+        <div className="space-y-2.5">
+          {filteredSources.map((src: any, idx: number) => {
+            const isOpen = expandedSourceIdx === idx;
+            const investBadge =
+              src.investmentPriority === 'Invest Heavily'
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                : src.investmentPriority === 'High ROI'
+                ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40'
+                : 'bg-slate-800 text-slate-300 border-slate-700';
+
+            return (
+              <div
+                key={idx}
+                className={`bg-slate-950 border rounded-xl overflow-hidden transition ${
+                  isOpen ? 'border-indigo-500/60 shadow-lg' : 'border-slate-800 hover:border-slate-700'
+                }`}
+              >
+                {/* Clickable Summary Row */}
+                <button
+                  type="button"
+                  onClick={() => setExpandedSourceIdx(isOpen ? null : idx)}
+                  className="w-full p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-left hover:bg-slate-900/40 transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center font-mono text-xs font-bold text-indigo-400 shrink-0">
+                      #{src.rank || idx + 1}
                     </span>
-                  </td>
-                  <td className="py-3 px-4 font-mono text-slate-400">{src.urlOrApp}</td>
-                  <td className="py-3 px-4 text-right font-mono font-bold text-emerald-400">{src.visits}</td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-white">{src.sourceName}</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/30">
+                          {src.sourceType}
+                        </span>
+                        {src.investmentPriority && (
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${investBadge}`}>
+                            {src.investmentPriority}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-400 mt-0.5">{src.urlOrApp}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-5 shrink-0">
+                    <div className="text-right">
+                      <div className="text-sm font-extrabold font-mono text-emerald-400">{src.visits} visits</div>
+                      <div className="text-[10px] text-slate-500">{src.trafficSharePercent}% traffic share</div>
+                    </div>
+                    <div className="hidden sm:block w-28">
+                      <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full"
                           style={{ width: `${Math.min(100, src.trafficSharePercent)}%` }}
                         />
                       </div>
-                      <span className="font-mono text-[11px] text-slate-300 w-9 text-right">
-                        {src.trafficSharePercent}%
-                      </span>
                     </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        src.conversionPotential === 'High'
-                          ? 'bg-emerald-500/10 text-emerald-400'
-                          : 'bg-amber-500/10 text-amber-400'
-                      }`}
-                    >
-                      {src.conversionPotential}
+                    <span className="text-slate-400">
+                      {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </span>
-                  </td>
-                  <td className="py-3 px-4 font-mono text-[11px] text-blue-400">{src.trend}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                </button>
+
+                {/* Expanded Investment & Keyword Insights */}
+                {isOpen && (
+                  <div className="p-4 pt-3 border-t border-slate-800/80 bg-slate-900/30 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+                    <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3 space-y-1">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-blue-400">
+                        Why People Come From Here
+                      </div>
+                      <p className="text-slate-300 leading-relaxed">
+                        {src.whyPeopleCome || `Users discover ${targetUrl} via ${src.sourceName}.`}
+                      </p>
+                    </div>
+
+                    <div className="bg-emerald-950/20 border border-emerald-500/30 rounded-lg p-3 space-y-1">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                        <Target className="w-3.5 h-3.5" />
+                        <span>Where &amp; How to Invest to Grow</span>
+                      </div>
+                      <p className="text-slate-200 leading-relaxed">
+                        {src.whereToInvest || `Focus content and UTM-tracked links on ${src.sourceName}.`}
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3 space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-purple-400">
+                        Top Keywords / Topics on Channel
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(src.topTopicsOrKeywords || []).map((kw: string, kIdx: number) => (
+                          <span
+                            key={kIdx}
+                            className="text-[11px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 font-mono"
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
+
+      {/* Rankwise Keywords Breakdown (#1 -> #50+) */}
+      {rankedKeywords.length > 0 && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Search className="w-4 h-4 text-indigo-400" />
+                <span>Google Rankwise Keywords Driving Traffic (#1 → #50+)</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Every discovered keyword sorted by current Google rank with clicks, impressions, CTR, and growth actions.
+              </p>
+            </div>
+            <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/30">
+              {rankedKeywords.length} Ranked Keywords
+            </span>
+          </div>
+
+          <div className="overflow-x-auto bg-slate-950 rounded-xl border border-slate-800">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400">
+                  <th className="py-3 px-4">Google Rank</th>
+                  <th className="py-3 px-4">Keyword</th>
+                  <th className="py-3 px-4">Search Intent</th>
+                  <th className="py-3 px-4 text-right">Clicks</th>
+                  <th className="py-3 px-4 text-right">Impressions</th>
+                  <th className="py-3 px-4 text-right">CTR</th>
+                  <th className="py-3 px-4">Growth Action to Rank Higher</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {rankedKeywords.map((kw: any, idx: number) => {
+                  const pos = kw.position ?? 99;
+                  const clicks = kw.projectedClicks ?? kw.clicks ?? 0;
+                  const imp = kw.projectedImpressions ?? kw.impressions ?? 0;
+                  const ctrVal =
+                    typeof kw.ctr === 'number'
+                      ? `${(kw.ctr * (kw.ctr <= 1 ? 100 : 1)).toFixed(1)}%`
+                      : kw.ctr || '0%';
+                  const rankBadge =
+                    pos <= 3
+                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40'
+                      : pos <= 10
+                      ? 'bg-blue-500/15 text-blue-400 border-blue-500/40'
+                      : 'bg-amber-500/15 text-amber-400 border-amber-500/40';
+
+                  return (
+                    <tr key={idx} className="hover:bg-slate-900/40 transition">
+                      <td className="py-3 px-4">
+                        <span className={`font-mono font-bold px-2.5 py-1 rounded-lg border ${rankBadge}`}>
+                          #{pos}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-white">{kw.keyword || kw.query}</td>
+                      <td className="py-3 px-4">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
+                          {kw.searchIntent || kw.intent || 'Informational'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-bold text-blue-400">{clicks}</td>
+                      <td className="py-3 px-4 text-right font-mono font-bold text-purple-400">{imp}</td>
+                      <td className="py-3 px-4 text-right font-mono text-teal-400">{ctrVal}</td>
+                      <td className="py-3 px-4 text-[11px] text-slate-300">{getRankGrowthTip(pos)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Two-Column Grid: Backlinks & Social/App Signals */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

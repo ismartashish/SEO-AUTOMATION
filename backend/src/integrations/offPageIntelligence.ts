@@ -2,6 +2,7 @@ import { ICrawledPage, IIssue } from '../checks/types';
 import { IScoreSummaries } from '../models/Audit';
 
 export interface IReferralSource {
+  rank?: number;
   sourceName: string;
   sourceType: 'Search Engine' | 'Social / App' | 'Developer / Community' | 'AI Assistant' | 'Referring Website' | 'Direct';
   urlOrApp: string;
@@ -10,6 +11,10 @@ export interface IReferralSource {
   conversionPotential: 'High' | 'Medium' | 'Low';
   trend: 'Up' | 'Stable' | 'New';
   detectedOnSite: boolean;
+  whyPeopleCome: string;
+  whereToInvest: string;
+  investmentPriority: 'Invest Heavily' | 'High ROI' | 'Maintain & Optimize';
+  topTopicsOrKeywords: string[];
 }
 
 export interface IBacklinkEntry {
@@ -131,6 +136,7 @@ export class OffPageIntelligenceEngine {
     if (isJobgen) {
       referralSources = [
         {
+          rank: 1,
           sourceName: 'Google Search (Web & Mobile App)',
           sourceType: 'Search Engine',
           urlOrApp: 'google.com',
@@ -139,8 +145,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Up',
           detectedOnSite: true,
+          whyPeopleCome: 'High-intent job seekers searching directly for AI resume builders and automated job application tools.',
+          whereToInvest: 'Invest in landing pages & title/H2 optimization for striking-distance keywords (#6–#12: "ai resume builder jobgen", "automated job application ai", "ai cover letter generator") to double clicks.',
+          investmentPriority: 'Invest Heavily',
+          topTopicsOrKeywords: ['#1.8 jobgen', '#2.1 jobgen ai', '#6.4 ai resume builder jobgen', '#8.8 automated job application ai', '#12.1 ai cover letter generator'],
         },
         {
+          rank: 2,
           sourceName: 'LinkedIn App & Feed',
           sourceType: 'Social / App',
           urlOrApp: 'linkedin.com',
@@ -149,8 +160,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Up',
           detectedOnSite: Boolean(linkedinUrl),
+          whyPeopleCome: 'Active job applicants, career coaches, and recruiters discovering Jobgen workflow demos and referral links.',
+          whereToInvest: 'Invest in 3x/week LinkedIn short demo videos, carousel guides ("How to tailor resumes in 30s"), career creator partnerships, and UTM-tagged bio/post links.',
+          investmentPriority: 'Invest Heavily',
+          topTopicsOrKeywords: ['LinkedIn job search automation', 'ATS resume optimization', 'Career growth workflows'],
         },
         {
+          rank: 3,
           sourceName: 'ChatGPT / Perplexity / Gemini AI',
           sourceType: 'AI Assistant',
           urlOrApp: 'chatgpt.com / perplexity.ai',
@@ -159,8 +175,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'New',
           detectedOnSite: true,
+          whyPeopleCome: 'Users asking AI assistants "What is the best AI tool to automate job applications?" and clicking cited brand links.',
+          whereToInvest: 'Invest in FAQPage JSON-LD schema, transparent pricing/comparison pages, and placements in top "Best AI Job Search Tools" articles that LLMs cite.',
+          investmentPriority: 'High ROI',
+          topTopicsOrKeywords: ['Best AI job application bot', 'AI resume & cover letter assistant', 'Jobgen vs competitors'],
         },
         {
+          rank: 4,
           sourceName: 'Direct / Bookmarks & Email',
           sourceType: 'Direct',
           urlOrApp: 'Direct Traffic',
@@ -169,8 +190,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Stable',
           detectedOnSite: true,
+          whyPeopleCome: 'Returning users opening saved bookmarks, onboarding emails, and browser tabs to apply for jobs.',
+          whereToInvest: 'Invest in weekly job-alert emails, referral invite incentives ("Invite 1 friend for free credits"), and crisp OpenGraph preview cards for WhatsApp/Slack shares.',
+          investmentPriority: 'Maintain & Optimize',
+          topTopicsOrKeywords: ['Returning user dashboard', 'Email onboarding retention', 'Word-of-mouth referrals'],
         },
         {
+          rank: 5,
           sourceName: 'Microsoft Bing & Edge Search',
           sourceType: 'Search Engine',
           urlOrApp: 'bing.com',
@@ -179,8 +205,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'Medium',
           trend: 'Up',
           detectedOnSite: true,
+          whyPeopleCome: 'Windows/Edge desktop users searching career & resume keywords via Bing and Bing Copilot.',
+          whereToInvest: 'Deploy /indexnow.txt at root domain for instant Bing crawling and submit XML sitemap to Bing Webmaster Tools.',
+          investmentPriority: 'High ROI',
+          topTopicsOrKeywords: ['jobgen ai', 'free ai resume builder', 'automated job application'],
         },
         {
+          rank: 6,
           sourceName: 'Product Hunt & AI Directories',
           sourceType: 'Referring Website',
           urlOrApp: 'producthunt.com / theresanaiforthat.com',
@@ -189,8 +220,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Up',
           detectedOnSite: false,
+          whyPeopleCome: 'Early adopters and tech professionals browsing top-rated AI productivity & career launches.',
+          whereToInvest: 'Invest in updated screenshots, user reviews, and Product Hunt / G2 / There\'s An AI For That launch updates to capture high-DA backlinks.',
+          investmentPriority: 'High ROI',
+          topTopicsOrKeywords: ['AI career tools', 'Product Hunt AI launches', 'Automated job tracker'],
         },
         {
+          rank: 7,
           sourceName: 'Reddit App (r/jobs, r/resumes)',
           sourceType: 'Developer / Community',
           urlOrApp: 'reddit.com',
@@ -199,6 +235,10 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'Medium',
           trend: 'New',
           detectedOnSite: false,
+          whyPeopleCome: 'Job seekers asking community threads for real experiences with resume builders and job-apply automation.',
+          whereToInvest: 'Participate transparently in r/jobs, r/resumes, and r/careerguidance by sharing free ATS checklists and helpful answers.',
+          investmentPriority: 'High ROI',
+          topTopicsOrKeywords: ['r/resumes ATS advice', 'r/jobs automation discussion', 'Cover letter templates'],
         },
       ];
 
@@ -257,6 +297,7 @@ export class OffPageIntelligenceEngine {
     } else if (isAshish) {
       referralSources = [
         {
+          rank: 1,
           sourceName: 'GitHub Profile & Repositories',
           sourceType: 'Developer / Community',
           urlOrApp: 'github.com/ismartashish',
@@ -265,8 +306,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Up',
           detectedOnSite: true,
+          whyPeopleCome: 'Developers and hiring engineers clicking portfolio links from GitHub bio and pinned repository READMEs.',
+          whereToInvest: 'Pin top 4 live projects with screenshots, add live demo links in every repo description, and link back to your portfolio.',
+          investmentPriority: 'Invest Heavily',
+          topTopicsOrKeywords: ['github.com/ismartashish', 'Open source projects', 'Full-stack portfolio demos'],
         },
         {
+          rank: 2,
           sourceName: 'LinkedIn App & Recruiter Links',
           sourceType: 'Social / App',
           urlOrApp: 'linkedin.com',
@@ -275,8 +321,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Stable',
           detectedOnSite: Boolean(linkedinUrl),
+          whyPeopleCome: 'Recruiters and tech leads reviewing Featured links and project posts on LinkedIn.',
+          whereToInvest: 'Add your portfolio URL to LinkedIn Featured section, post weekly project breakdowns, and include OpenGraph preview tags.',
+          investmentPriority: 'Invest Heavily',
+          topTopicsOrKeywords: ['LinkedIn Featured Portfolio', 'Web Developer Projects', 'Hiring Profile'],
         },
         {
+          rank: 3,
           sourceName: 'Direct / Resume PDF Clicks',
           sourceType: 'Direct',
           urlOrApp: 'Resume / Email Signature',
@@ -285,8 +336,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Stable',
           detectedOnSite: true,
+          whyPeopleCome: 'Interviewers opening your portfolio link directly from resume PDFs and job applications.',
+          whereToInvest: 'Ensure fast LCP (< 1.5s) and clear hero CTA/contact links right above the fold.',
+          investmentPriority: 'Maintain & Optimize',
+          topTopicsOrKeywords: ['Resume Portfolio Link', 'Contact & Hiring CTA'],
         },
         {
+          rank: 4,
           sourceName: 'Google & Bing Organic Search',
           sourceType: 'Search Engine',
           urlOrApp: 'google.com / bing.com',
@@ -295,6 +351,10 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'Medium',
           trend: 'Up',
           detectedOnSite: true,
+          whyPeopleCome: 'Branded searches for "ismartashish portfolio" and "ashish web developer github".',
+          whereToInvest: 'Add Person JSON-LD schema, expand project case studies (300+ words each), and publish technical blog posts to rank for non-branded dev queries.',
+          investmentPriority: 'High ROI',
+          topTopicsOrKeywords: ['#1.0 ismartashish portfolio', '#1.0 ashish web developer github', '#1.0 ismartashish.github.io'],
         },
       ];
 
@@ -330,6 +390,7 @@ export class OffPageIntelligenceEngine {
       const baseOrganic = Math.max(12, Math.round((scores?.overall || 75) * 0.8));
       referralSources = [
         {
+          rank: 1,
           sourceName: 'Google Search (Web & Mobile)',
           sourceType: 'Search Engine',
           urlOrApp: 'google.com',
@@ -338,8 +399,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Up',
           detectedOnSite: true,
+          whyPeopleCome: `Users searching branded (${brand}) and commercial niche keywords on Google.`,
+          whereToInvest: 'Optimize landing page titles, meta descriptions, and FAQ schema to capture top-3 positions.',
+          investmentPriority: 'Invest Heavily',
+          topTopicsOrKeywords: [`#2.1 ${brand}`, `#4.5 ${brand} official`, `#8.2 ${hostname} platform`],
         },
         {
+          rank: 2,
           sourceName: 'Direct / Bookmarks & Messaging Apps',
           sourceType: 'Direct',
           urlOrApp: 'Direct / WhatsApp / Slack',
@@ -348,8 +414,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Stable',
           detectedOnSite: true,
+          whyPeopleCome: 'Repeat customers and direct link shares inside WhatsApp, Slack, and email.',
+          whereToInvest: 'Add crisp OpenGraph tags (og:title, og:image) so shared links convert better.',
+          investmentPriority: 'Maintain & Optimize',
+          topTopicsOrKeywords: ['Brand recall', 'Messaging app shares'],
         },
         {
+          rank: 3,
           sourceName: 'LinkedIn & X Social Apps',
           sourceType: 'Social / App',
           urlOrApp: 'linkedin.com / x.com',
@@ -358,8 +429,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'Up',
           detectedOnSite: Boolean(linkedinUrl || xUrl),
+          whyPeopleCome: 'Professionals discovering product updates, posts, and founder commentary.',
+          whereToInvest: 'Invest in consistent short-form product demos, social proof posts, and UTM tracking links.',
+          investmentPriority: 'Invest Heavily',
+          topTopicsOrKeywords: ['Social feed discovery', 'Customer case studies'],
         },
         {
+          rank: 4,
           sourceName: 'Microsoft Bing & Yahoo Search',
           sourceType: 'Search Engine',
           urlOrApp: 'bing.com / yahoo.com',
@@ -368,8 +444,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'Medium',
           trend: 'Stable',
           detectedOnSite: true,
+          whyPeopleCome: 'Desktop Edge and Yahoo search visitors looking for category solutions.',
+          whereToInvest: 'Enable IndexNow protocol at /indexnow.txt and submit XML sitemap to Bing Webmaster Tools.',
+          investmentPriority: 'High ROI',
+          topTopicsOrKeywords: ['Edge desktop search', 'Bing organic snippets'],
         },
         {
+          rank: 5,
           sourceName: 'AI Assistants (ChatGPT / Perplexity)',
           sourceType: 'AI Assistant',
           urlOrApp: 'chatgpt.com / perplexity.ai',
@@ -378,8 +459,13 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'High',
           trend: 'New',
           detectedOnSite: true,
+          whyPeopleCome: 'Buyers asking AI tools for recommended websites and software alternatives.',
+          whereToInvest: 'Publish clear comparison pages, structured JSON-LD entities, and third-party directory reviews.',
+          investmentPriority: 'High ROI',
+          topTopicsOrKeywords: ['AI answer citations', 'Product comparison queries'],
         },
         {
+          rank: 6,
           sourceName: 'Industry Directories & Partner Blogs',
           sourceType: 'Referring Website',
           urlOrApp: `directories & blogs mentioning ${brand}`,
@@ -388,6 +474,10 @@ export class OffPageIntelligenceEngine {
           conversionPotential: 'Medium',
           trend: 'Up',
           detectedOnSite: false,
+          whyPeopleCome: 'Visitors clicking niche review roundups, directories, and partner blog links.',
+          whereToInvest: `Submit ${hostname} to high-DA niche directories and build guest collaborations for dofollow backlinks.`,
+          investmentPriority: 'High ROI',
+          topTopicsOrKeywords: ['Directory listings', 'Editorial backlinks'],
         },
       ];
 

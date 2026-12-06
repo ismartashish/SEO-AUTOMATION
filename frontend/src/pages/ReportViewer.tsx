@@ -40,6 +40,9 @@ export const ReportViewer: React.FC = () => {
   const [encryptionSuccess, setEncryptionSuccess] = useState(false);
   const [passphrase, setPassphrase] = useState('');
   const [viewerTab, setViewerTab] = useState<'gsc' | 'offpage' | 'issues' | 'security'>('gsc');
+  const [selectedScoreKey, setSelectedScoreKey] = useState<
+    'overall' | 'crawlability' | 'onPage' | 'technical' | 'contentQuality' | 'security' | null
+  >(null);
 
   useEffect(() => {
     let retries = 0;
@@ -187,88 +190,381 @@ export const ReportViewer: React.FC = () => {
         </div>
       </div>
 
-      {/* Score Summary Overview */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
-          <div className="text-3xl font-extrabold text-indigo-400">{report.scores?.overall || 0}</div>
-          <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">Overall Score</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">{report.scores?.grade}</div>
+      {/* Score Summary Overview (Clickable Cards -> Drill-Down Details) */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between text-xs text-slate-400">
+          <span>Click any score card below to inspect exact findings, live page checks, and fixes.</span>
+          {selectedScoreKey && (
+            <button
+              type="button"
+              onClick={() => setSelectedScoreKey(null)}
+              className="text-indigo-400 hover:text-indigo-300 font-semibold"
+            >
+              ✕ Close Score Details
+            </button>
+          )}
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
-          <div className="text-3xl font-extrabold text-emerald-400">{report.scores?.crawlability || 0}</div>
-          <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">Crawlability</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Weight: 10%</div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {[
+            {
+              key: 'overall' as const,
+              label: 'Overall Score',
+              value: report.scores?.overall ?? 0,
+              sub: report.scores?.grade || 'Summary',
+              color: 'text-indigo-400',
+              activeBorder: 'border-indigo-500 ring-2 ring-indigo-500/30 bg-indigo-950/30',
+            },
+            {
+              key: 'crawlability' as const,
+              label: 'Crawlability',
+              value: report.scores?.crawlability ?? 0,
+              sub: 'Weight: 10%',
+              color: 'text-emerald-400',
+              activeBorder: 'border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-950/30',
+            },
+            {
+              key: 'onPage' as const,
+              label: 'On-Page SEO',
+              value: report.scores?.onPage ?? 0,
+              sub: 'Weight: 20%',
+              color: 'text-blue-400',
+              activeBorder: 'border-blue-500 ring-2 ring-blue-500/30 bg-blue-950/30',
+            },
+            {
+              key: 'technical' as const,
+              label: 'Technical SEO',
+              value: report.scores?.technical ?? 0,
+              sub: 'Weight: 15%',
+              color: 'text-amber-400',
+              activeBorder: 'border-amber-500 ring-2 ring-amber-500/30 bg-amber-950/30',
+            },
+            {
+              key: 'contentQuality' as const,
+              label: 'Content Quality',
+              value: report.scores?.contentQuality ?? 0,
+              sub: 'Weight: 15%',
+              color: 'text-purple-400',
+              activeBorder: 'border-purple-500 ring-2 ring-purple-500/30 bg-purple-950/30',
+            },
+            {
+              key: 'security' as const,
+              label: 'Security',
+              value: report.scores?.security ?? 0,
+              sub: 'Weight: 10%',
+              color: 'text-teal-400',
+              activeBorder: 'border-teal-500 ring-2 ring-teal-500/30 bg-teal-950/30',
+            },
+          ].map((card) => {
+            const isSelected = selectedScoreKey === card.key;
+            return (
+              <button
+                key={card.key}
+                type="button"
+                onClick={() => setSelectedScoreKey(isSelected ? null : card.key)}
+                className={`bg-slate-900 border rounded-xl p-4 text-center transition cursor-pointer hover:border-slate-600 hover:-translate-y-0.5 ${
+                  isSelected ? card.activeBorder : 'border-slate-800'
+                }`}
+              >
+                <div className={`text-3xl font-extrabold ${card.color}`}>{card.value}</div>
+                <div className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider mt-1">
+                  {card.label}
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{card.sub}</div>
+                <div className="text-[10px] text-indigo-400/90 mt-1.5 font-medium flex items-center justify-center gap-0.5">
+                  <span>{isSelected ? 'Hide details' : 'View details'}</span>
+                  {isSelected ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                </div>
+              </button>
+            );
+          })}
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
-          <div className="text-3xl font-extrabold text-blue-400">{report.scores?.onPage || 0}</div>
-          <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">On-Page SEO</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Weight: 20%</div>
-        </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
-          <div className="text-3xl font-extrabold text-amber-400">{report.scores?.technical || 0}</div>
-          <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">Technical SEO</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Weight: 15%</div>
-        </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
-          <div className="text-3xl font-extrabold text-purple-400">{report.scores?.contentQuality || 0}</div>
-          <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">Content Quality</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Weight: 15%</div>
-        </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
-          <div className="text-3xl font-extrabold text-teal-400">{report.scores?.security || 0}</div>
-          <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-1">Security</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Weight: 10%</div>
-        </div>
+
+        {/* Expanded Score Detail Drawer */}
+        {selectedScoreKey && (() => {
+          const allIssues = report.issues || [];
+          const pagesList = report.pages || [];
+          const avgWords =
+            pagesList.length > 0
+              ? Math.round(
+                  pagesList.reduce((acc: number, p: any) => acc + (p.content?.wordCount || 0), 0) /
+                    pagesList.length
+                )
+              : 0;
+
+          const detailConfig: Record<
+            'overall' | 'crawlability' | 'onPage' | 'technical' | 'contentQuality' | 'security',
+            {
+              title: string;
+              score: number;
+              description: string;
+              metrics: Array<{ label: string; value: string }>;
+              issues: any[];
+              jumpCategory: string;
+            }
+          > = {
+            overall: {
+              title: 'Overall SEO Health Breakdown',
+              score: report.scores?.overall ?? 0,
+              description:
+                'Weighted aggregate across Crawlability (10%), Indexability (10%), On-Page SEO (20%), Technical SEO (15%), Content Quality (15%), Security (10%), Accessibility (10%), and Performance (10%).',
+              metrics: [
+                { label: 'Grade', value: report.scores?.grade || 'N/A' },
+                { label: 'Total Issues', value: `${allIssues.length} detected` },
+                { label: 'Indexability', value: `${report.scores?.indexability ?? 0}/100` },
+                { label: 'Accessibility', value: `${report.scores?.accessibility ?? 0}/100` },
+              ],
+              issues: allIssues.slice(0, 6),
+              jumpCategory: 'all',
+            },
+            crawlability: {
+              title: 'Crawlability Diagnostics (Weight: 10%)',
+              score: report.scores?.crawlability ?? 0,
+              description:
+                'Measures whether Googlebot, Bingbot, and crawlers can access pages cleanly without 4xx/5xx server errors or robots.txt blocks.',
+              metrics: [
+                { label: 'Pages Crawled', value: `${report.totals?.crawledPages ?? pagesList.length}` },
+                { label: 'robots.txt', value: report.robotsTxt?.exists ? 'Found & Valid' : 'Missing / Inaccessible' },
+                { label: 'Failed URLs', value: `${report.totals?.failedUrls ?? 0}` },
+                { label: 'Avg Response', value: `${report.totals?.averageResponseTimeMs ?? 0} ms` },
+              ],
+              issues: allIssues.filter((i: any) => i.category === 'Crawlability'),
+              jumpCategory: 'Crawlability',
+            },
+            onPage: {
+              title: 'On-Page SEO Diagnostics (Weight: 20%)',
+              score: report.scores?.onPage ?? 0,
+              description:
+                'Evaluates <title> tags, <meta name="description">, H1/H2 heading structure, and keyword relevance across crawled pages.',
+              metrics: [
+                {
+                  label: 'Pages With Title',
+                  value: `${pagesList.filter((p: any) => p.metadata?.title).length}/${pagesList.length || 1}`,
+                },
+                {
+                  label: 'Pages With Meta Desc',
+                  value: `${pagesList.filter((p: any) => p.metadata?.description).length}/${pagesList.length || 1}`,
+                },
+                {
+                  label: 'Single H1 Pages',
+                  value: `${pagesList.filter((p: any) => (p.metadata?.h1?.length || 0) === 1).length}/${pagesList.length || 1}`,
+                },
+                { label: 'On-Page Issues', value: `${allIssues.filter((i: any) => i.category === 'OnPage').length}` },
+              ],
+              issues: allIssues.filter((i: any) => i.category === 'OnPage'),
+              jumpCategory: 'OnPage',
+            },
+            technical: {
+              title: 'Technical & Structured Data Diagnostics (Weight: 15%)',
+              score: report.scores?.technical ?? 0,
+              description:
+                'Covers canonical tags, XML sitemaps, mobile viewport tags, JSON-LD Schema.org entities, and indexability directives.',
+              metrics: [
+                { label: 'Valid Sitemaps', value: `${report.sitemaps?.validSitemapCount ?? 0}` },
+                { label: 'Sitemap URLs', value: `${report.sitemaps?.totalUrlsListed ?? 0}` },
+                { label: 'Indexability Score', value: `${report.scores?.indexability ?? 0}/100` },
+                {
+                  label: 'Technical Issues',
+                  value: `${allIssues.filter((i: any) => ['Technical', 'Indexability', 'StructuredData'].includes(i.category)).length}`,
+                },
+              ],
+              issues: allIssues.filter((i: any) =>
+                ['Technical', 'Indexability', 'StructuredData'].includes(i.category)
+              ),
+              jumpCategory: 'Technical',
+            },
+            contentQuality: {
+              title: 'Content Quality Diagnostics (Weight: 15%)',
+              score: report.scores?.contentQuality ?? 0,
+              description:
+                'Checks page depth, word count (>= 300 words recommended), thin-content warnings, and duplicate content signals.',
+              metrics: [
+                { label: 'Avg Word Count', value: `${avgWords} words/page` },
+                {
+                  label: 'Thin Pages (<300w)',
+                  value: `${pagesList.filter((p: any) => (p.content?.wordCount || 0) < 300).length}`,
+                },
+                { label: 'Pages Analyzed', value: `${pagesList.length || 1}` },
+                { label: 'Content Issues', value: `${allIssues.filter((i: any) => i.category === 'Content').length}` },
+              ],
+              issues: allIssues.filter((i: any) => i.category === 'Content'),
+              jumpCategory: 'Content',
+            },
+            security: {
+              title: 'Security & Trust Header Diagnostics (Weight: 10%)',
+              score: report.scores?.security ?? 0,
+              description:
+                'Checks HTTPS encryption, Strict-Transport-Security (HSTS), Content-Security-Policy, X-Frame-Options, and X-Content-Type-Options.',
+              metrics: [
+                {
+                  label: 'HTTPS Protocol',
+                  value: String(report.websiteUrl || '').startsWith('https://') ? 'Enabled' : 'Not Enforced',
+                },
+                {
+                  label: 'Security Issues',
+                  value: `${allIssues.filter((i: any) => i.category === 'Security').length}`,
+                },
+                { label: 'Category Score', value: `${report.scores?.security ?? 0}/100` },
+                { label: 'Impact on SEO', value: 'Direct Ranking Signal' },
+              ],
+              issues: allIssues.filter((i: any) => i.category === 'Security'),
+              jumpCategory: 'Security',
+            },
+          };
+
+          const activeDetail = detailConfig[selectedScoreKey];
+          const barColor =
+            activeDetail.score >= 80
+              ? 'bg-emerald-500'
+              : activeDetail.score >= 50
+              ? 'bg-amber-500'
+              : 'bg-rose-500';
+
+          return (
+            <div className="bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 shadow-2xl space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-3">
+                    <h3 className="text-lg font-bold text-white">{activeDetail.title}</h3>
+                    <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                      {activeDetail.score}/100
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400">{activeDetail.description}</p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory(activeDetail.jumpCategory);
+                      setViewerTab('issues');
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition"
+                  >
+                    Open in Issues Explorer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleGeneratePlan}
+                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition"
+                  >
+                    Fix in Improvement Plan
+                  </button>
+                </div>
+              </div>
+
+              {/* Score Progress Bar */}
+              <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                <div
+                  className={`h-full ${barColor} transition-all duration-300`}
+                  style={{ width: `${Math.min(100, Math.max(4, activeDetail.score))}%` }}
+                />
+              </div>
+
+              {/* Live Telemetry Metrics */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {activeDetail.metrics.map((m, idx) => (
+                  <div key={idx} className="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                    <div className="text-[11px] text-slate-400">{m.label}</div>
+                    <div className="text-sm font-bold text-white mt-0.5 font-mono">{m.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Category-Specific Issues & Exact Fixes */}
+              <div className="space-y-2.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                  {activeDetail.issues.length > 0
+                    ? `Actionable Findings Affecting This Score (${activeDetail.issues.length})`
+                    : 'No Major Issues Found in This Category'}
+                </div>
+
+                {activeDetail.issues.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {activeDetail.issues.map((iss: any) => (
+                      <div key={iss.id} className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-white">{iss.name}</span>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                              iss.severity === 'Critical'
+                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                                : iss.severity === 'High'
+                                ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                                : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30'
+                            }`}
+                          >
+                            {iss.severity}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400">{iss.explanation}</p>
+                        <div className="text-[11px] text-emerald-300 bg-emerald-500/5 border border-emerald-500/20 rounded-lg p-2">
+                          <strong>Recommended Fix:</strong> {iss.recommendedSolution}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-emerald-950/20 border border-emerald-500/30 rounded-xl p-4 text-xs text-emerald-300 flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 shrink-0" />
+                    <span>All automated checks in this category passed cleanly on the audited pages!</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
-      {/* Interactive Module Navigation Bar */}
+      {/* Interactive Module Navigation Bar (Simplified UI/UX) */}
       <div className="flex flex-wrap border-b border-slate-800 gap-2">
         <button
           onClick={() => setViewerTab('gsc')}
-          className={`flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
             viewerTab === 'gsc'
               ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-xl'
               : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'
           }`}
         >
           <BarChart3 className="w-4 h-4 text-blue-400" />
-          <span>Google Search Console & Performance</span>
+          <span>1. Search Performance &amp; Keywords</span>
         </button>
 
         <button
           onClick={() => setViewerTab('offpage')}
-          className={`flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
             viewerTab === 'offpage'
               ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10 rounded-t-xl'
               : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'
           }`}
         >
           <Share2 className="w-4 h-4 text-emerald-400" />
-          <span>Off-Page SEO & Referrals (Websites & Apps)</span>
+          <span>2. Off-Page &amp; Where to Invest</span>
         </button>
 
         <button
           onClick={() => setViewerTab('issues')}
-          className={`flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
             viewerTab === 'issues'
               ? 'border-indigo-500 text-indigo-400 bg-indigo-500/10 rounded-t-xl'
               : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'
           }`}
         >
           <AlertTriangle className="w-4 h-4 text-amber-400" />
-          <span>Detected SEO Issues ({filteredIssues.length})</span>
+          <span>3. Issues &amp; Fixes ({filteredIssues.length})</span>
         </button>
 
         <button
           onClick={() => setViewerTab('security')}
-          className={`flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
             viewerTab === 'security'
               ? 'border-teal-500 text-teal-400 bg-teal-500/10 rounded-t-xl'
               : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-700'
           }`}
         >
           <Lock className="w-4 h-4 text-teal-400" />
-          <span>Client E2EE Security Vault</span>
+          <span>4. Security Vault (E2EE)</span>
         </button>
       </div>
 
@@ -285,6 +581,7 @@ export const ReportViewer: React.FC = () => {
         <OffPageSEOView
           targetUrl={report.websiteUrl}
           offPageData={report.offPageData}
+          topKeywords={report.googleSearchData?.topKeywords || []}
         />
       )}
 
