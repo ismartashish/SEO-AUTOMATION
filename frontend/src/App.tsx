@@ -11,7 +11,6 @@ import { ReportViewer } from './pages/ReportViewer';
 import { SearchEngineDashboard } from './pages/SearchEngineDashboard';
 import { OffPageDashboard } from './pages/OffPageDashboard';
 import { ImprovementCenter } from './pages/ImprovementCenter';
-import { AuditHistory } from './pages/AuditHistory';
 import { Integrations } from './pages/Integrations';
 import { Settings } from './pages/Settings';
 
@@ -32,7 +31,7 @@ export const App: React.FC = () => {
             <Route path="search/comparison" element={<SearchEngineDashboard />} />
             <Route path="off-page" element={<OffPageDashboard />} />
             <Route path="improvement-center" element={<ImprovementCenter />} />
-            <Route path="history" element={<AuditHistory />} />
+            <Route path="history" element={<Navigate to="/" replace />} />
             <Route path="integrations" element={<Integrations />} />
             <Route path="settings" element={<Settings />} />
           </Route>

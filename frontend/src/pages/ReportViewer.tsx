@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { api, API_BASE } from '../services/api';
-import { exportClientReport, isStaticMode } from '../services/clientSeoEngine';
+import { api } from '../services/api';
+import { exportClientReport } from '../services/clientSeoEngine';
 import { BrowserCrypto } from '../crypto/webCrypto';
 import {
   Download,
@@ -98,12 +98,13 @@ export const ReportViewer: React.FC = () => {
     }
   };
 
+  const [downloadedFormat, setDownloadedFormat] = useState<string | null>(null);
+
   const handleExport = (format: 'html' | 'json' | 'csv-issues' | 'csv-urls') => {
-    if (isStaticMode() || String(id).startsWith('local_')) {
-      exportClientReport(report, format);
-      return;
-    }
-    window.open(`${API_BASE}/audits/${id}/export/${format}`, '_blank');
+    if (!report) return;
+    exportClientReport(report, format);
+    setDownloadedFormat(format.toUpperCase());
+    setTimeout(() => setDownloadedFormat(null), 2500);
   };
 
   if (loading) {
@@ -169,17 +170,42 @@ export const ReportViewer: React.FC = () => {
           </div>
         </div>
 
-        {/* 2 Prominent Required Action Buttons */}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* 2 Prominent Required Action Buttons + Quick Export Formats */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
+            type="button"
             onClick={() => handleExport('html')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold uppercase tracking-wider transition"
+            disabled={!report}
+            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-lg shadow-emerald-600/25 transition disabled:opacity-50"
           >
-            <Download className="w-4 h-4 text-indigo-400" />
-            <span>DOWNLOAD COMPLETE SEO REPORT</span>
+            <Download className="w-4 h-4" />
+            <span>
+              {downloadedFormat === 'HTML' ? 'SEO REPORT DOWNLOADED' : 'DOWNLOAD COMPLETE SEO REPORT'}
+            </span>
           </button>
 
           <button
+            type="button"
+            onClick={() => handleExport('csv-issues')}
+            disabled={!report}
+            title="Download Issues CSV"
+            className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50"
+          >
+            {downloadedFormat === 'CSV-ISSUES' ? 'CSV Saved' : 'Issues CSV'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleExport('json')}
+            disabled={!report}
+            title="Download Complete JSON Report"
+            className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50"
+          >
+            {downloadedFormat === 'JSON' ? 'JSON Saved' : 'JSON'}
+          </button>
+
+          <button
+            type="button"
             onClick={handleGeneratePlan}
             disabled={generatingPlan}
             className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-lg shadow-indigo-600/30 transition disabled:opacity-50"

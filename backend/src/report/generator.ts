@@ -149,7 +149,7 @@ export class ReportGenerator {
           <div class="score-lbl">SEO Grade</div>
         </div>
         <div class="score-card">
-          <div class="score-val">${data.totals.pagesCrawled}</div>
+          <div class="score-val">${(data.totals as any)?.pagesCrawled ?? (data.totals as any)?.crawledPages ?? data.pages?.length ?? 0}</div>
           <div class="score-lbl">Pages Crawled</div>
         </div>
         <div class="score-card">

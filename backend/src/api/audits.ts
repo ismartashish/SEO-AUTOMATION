@@ -369,6 +369,52 @@ router.post(
   }
 );
 
+async function loadOrReconstructReport(id: string): Promise<any | null> {
+  let audit: any = null;
+  if (memoryStore.isMongoConnected()) {
+    audit = await Audit.findById(id).catch(() => null);
+  }
+  if (!audit) {
+    audit = memoryStore.getAudit(id);
+  }
+  if (!audit) {
+    return null;
+  }
+
+  let report = auditReportsCache.get(id) || memoryStore.getReport(id);
+  if (!report) {
+    const googleData = await GoogleSearchAdapter.fetchSearchData(audit.rootUrl);
+    const bingData = await BingSearchAdapter.fetchSearchData(audit.rootUrl);
+    const yahooData = await YahooSearchAdapter.fetchSearchData(audit.rootUrl);
+    const comparison = SearchComparisonEngine.compare(googleData, bingData, yahooData);
+    const offPageData = OffPageIntelligenceEngine.analyze(audit.rootUrl, [], [], audit.scoreSummaries);
+
+    report = {
+      reportId: `REP-${id.slice(-8).toUpperCase()}`,
+      auditDate: audit.createdAt ? new Date(audit.createdAt).toISOString() : new Date().toISOString(),
+      websiteUrl: audit.rootUrl,
+      scores: audit.scoreSummaries,
+      totals: audit.crawlTotals,
+      issues: [],
+      pages: [],
+      robotsTxt: { exists: false, url: `${audit.rootUrl}/robots.txt`, statusCode: 0, sizeBytes: 0, rawContent: '', sitemapsDeclared: [], userAgentRules: [], hasErrors: false, errorMessages: [] },
+      sitemaps: { declaredInRobots: [], discoveredSitemaps: [], totalUrlsListed: 0, validSitemapCount: 0, sitemapDetails: [], supplementaryFiles: { llmsTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, adsTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, securityTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, humansTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' } } },
+      searchComparison: comparison,
+      googleSearchData: googleData,
+      offPageData,
+    };
+  } else if (!report.offPageData) {
+    report.offPageData = OffPageIntelligenceEngine.analyze(
+      report.websiteUrl || audit.rootUrl,
+      report.pages || [],
+      report.issues || [],
+      report.scores || audit.scoreSummaries
+    );
+  }
+
+  return report;
+}
+
 // Fetch full report data for viewing/export
 router.get(
   '/:id/report',
@@ -376,47 +422,10 @@ router.get(
   async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const id = String(req.params.id);
-      let audit: any = null;
-      if (memoryStore.isMongoConnected()) {
-        audit = await Audit.findById(id).catch(() => null);
-      }
-      if (!audit) {
-        audit = memoryStore.getAudit(id);
-      }
-      if (!audit) {
+      const report = await loadOrReconstructReport(id);
+      if (!report) {
         res.status(404).json({ error: 'Audit not found.' });
         return;
-      }
-
-      let report = auditReportsCache.get(id) || memoryStore.getReport(id);
-      if (!report) {
-        const googleData = await GoogleSearchAdapter.fetchSearchData(audit.rootUrl);
-        const bingData = await BingSearchAdapter.fetchSearchData(audit.rootUrl);
-        const yahooData = await YahooSearchAdapter.fetchSearchData(audit.rootUrl);
-        const comparison = SearchComparisonEngine.compare(googleData, bingData, yahooData);
-        const offPageData = OffPageIntelligenceEngine.analyze(audit.rootUrl, [], [], audit.scoreSummaries);
-
-        report = {
-          reportId: `REP-${id.slice(-8).toUpperCase()}`,
-          auditDate: audit.createdAt ? new Date(audit.createdAt).toISOString() : new Date().toISOString(),
-          websiteUrl: audit.rootUrl,
-          scores: audit.scoreSummaries,
-          totals: audit.crawlTotals,
-          issues: [],
-          pages: [],
-          robotsTxt: { exists: false, url: `${audit.rootUrl}/robots.txt`, statusCode: 0, sizeBytes: 0, rawContent: '', sitemapsDeclared: [], userAgentRules: [], hasErrors: false, errorMessages: [] },
-          sitemaps: { declaredInRobots: [], discoveredSitemaps: [], totalUrlsListed: 0, validSitemapCount: 0, sitemapDetails: [], supplementaryFiles: { llmsTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, adsTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, securityTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' }, humansTxt: { exists: false, statusCode: 0, sizeBytes: 0, url: '' } } },
-          searchComparison: comparison,
-          googleSearchData: googleData,
-          offPageData,
-        };
-      } else if (!report.offPageData) {
-        report.offPageData = OffPageIntelligenceEngine.analyze(
-          report.websiteUrl || audit.rootUrl,
-          report.pages || [],
-          report.issues || [],
-          report.scores || audit.scoreSummaries
-        );
       }
 
       res.json({ report });
@@ -435,7 +444,7 @@ router.get(
       const id = String(req.params.id);
       const format = String(req.params.format);
 
-      const report = auditReportsCache.get(id) || memoryStore.getReport(id);
+      const report = await loadOrReconstructReport(id);
       if (!report) {
         res.status(404).json({ error: 'Report dataset is not available in export buffer.' });
         return;

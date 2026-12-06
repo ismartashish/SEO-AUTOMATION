@@ -3,12 +3,9 @@ import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   PlusCircle,
-  FileSearch,
   Search,
   CheckSquare,
-  History,
   Radio,
-  Settings,
   ShieldCheck,
   Share2,
 } from 'lucide-react';
@@ -20,7 +17,6 @@ export const Sidebar: React.FC = () => {
     { to: '/search/comparison', label: 'Search Engines', icon: Search },
     { to: '/off-page', label: 'Off-Page & Referrals', icon: Share2 },
     { to: '/improvement-center', label: 'Improvement Center', icon: CheckSquare },
-    { to: '/history', label: 'Audit History', icon: History },
     { to: '/integrations', label: 'Integrations', icon: Radio },
     { to: '/settings', label: 'Security & E2EE', icon: ShieldCheck },
   ];

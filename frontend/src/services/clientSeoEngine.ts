@@ -849,32 +849,144 @@ const runLiveClientAudit = async (auditId: string, rootUrl: string) => {
 
 export const exportClientReport = (report: any, format: 'html' | 'json' | 'csv-issues' | 'csv-urls') => {
   if (!report) return;
+  const esc = (val: any) =>
+    String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
   let content = '';
   let mime = 'text/plain;charset=utf-8';
-  let ext = format;
+  let ext: string = format;
 
   if (format === 'json') {
     content = JSON.stringify(report, null, 2);
     mime = 'application/json;charset=utf-8';
   } else if (format === 'csv-issues') {
-    const rows = [['ID', 'Severity', 'Category', 'Issue', 'Affected Count', 'Solution']];
+    const rows = [['ID', 'Severity', 'Category', 'Issue', 'Affected Count', 'Affected URLs', 'Solution']];
     for (const i of report.issues || []) {
-      rows.push([i.id, i.severity, i.category, i.name, String(i.affectedCount || 1), i.recommendedSolution || '']);
+      rows.push([
+        i.id || '',
+        i.severity || '',
+        i.category || '',
+        i.name || '',
+        String(i.affectedCount || 1),
+        (i.affectedUrls || []).join(' | '),
+        i.recommendedSolution || '',
+      ]);
     }
     content = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     mime = 'text/csv;charset=utf-8';
-    ext = 'csv' as any;
+    ext = 'csv';
+  } else if (format === 'csv-urls') {
+    const rows = [['URL', 'Status Code', 'Title', 'Word Count', 'Load Time (ms)', 'Issues Count']];
+    for (const p of report.pages || []) {
+      rows.push([
+        p.url || '',
+        String(p.statusCode ?? ''),
+        p.metadata?.title || p.title || '',
+        String(p.content?.wordCount ?? p.wordCount ?? ''),
+        String(p.performance?.loadTimeMs ?? p.loadTimeMs ?? ''),
+        String(Array.isArray(p.issues) ? p.issues.length : p.issuesCount ?? 0),
+      ]);
+    }
+    content = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    mime = 'text/csv;charset=utf-8';
+    ext = 'urls.csv';
   } else {
     ext = 'html';
     mime = 'text/html;charset=utf-8';
+    const pagesCrawled =
+      report.totals?.pagesCrawled ?? report.totals?.crawledPages ?? report.pages?.length ?? 1;
+    const totalIssues = report.totals?.totalIssues ?? (report.issues || []).length;
+
     const issuesHtml = (report.issues || [])
       .map(
         (i: any) =>
-          `<li><strong>[${i.severity}] ${i.name}</strong> (${i.category}) — ${i.explanation}<br/><em>Fix:</em> ${i.recommendedSolution}</li>`
+          `<tr>
+            <td><span class="badge badge-${esc(i.severity)}">${esc(i.severity)}</span></td>
+            <td>${esc(i.category)}</td>
+            <td><strong>${esc(i.name)}</strong><br><small>${esc(i.explanation)}</small></td>
+            <td>${esc(i.affectedCount || (i.affectedUrls || []).length || 1)}</td>
+            <td>${esc(i.recommendedSolution)}</td>
+          </tr>`
       )
       .join('');
+
+    const engines = report.searchComparison?.engines;
+    const searchHtml = engines
+      ? `<h2>Search Engine Presence &amp; Comparison</h2>
+        <table>
+          <thead><tr><th>Engine</th><th>Data Source</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Avg Position</th></tr></thead>
+          <tbody>
+            ${['google', 'bing', 'yahoo']
+              .filter((k) => engines[k])
+              .map(
+                (k) => `<tr>
+                  <td><strong>${k.charAt(0).toUpperCase() + k.slice(1)}</strong></td>
+                  <td>${esc(engines[k].source || 'Estimated')}</td>
+                  <td>${esc(engines[k].clicks ?? 0)}</td>
+                  <td>${esc(engines[k].impressions ?? 0)}</td>
+                  <td>${esc(engines[k].ctr ?? '0%')}</td>
+                  <td>#${esc(engines[k].avgPosition ?? '-')}</td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>`
+      : '';
+
+    const topKeywords = [...(report.googleSearchData?.topKeywords || [])].sort(
+      (a: any, b: any) => (a.position ?? 999) - (b.position ?? 999)
+    );
+    const keywordsHtml = topKeywords.length
+      ? `<h2>Rankwise Top Keywords</h2>
+        <table>
+          <thead><tr><th>Rank</th><th>Keyword</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Page</th></tr></thead>
+          <tbody>
+            ${topKeywords
+              .slice(0, 20)
+              .map(
+                (kw: any) => `<tr>
+                  <td><strong>#${esc(Math.round(kw.position ?? 0) || '-')}</strong></td>
+                  <td>${esc(kw.keyword || kw.query)}</td>
+                  <td>${esc(kw.clicks ?? 0)}</td>
+                  <td>${esc(kw.impressions ?? 0)}</td>
+                  <td>${esc(kw.ctr ?? '0%')}</td>
+                  <td><small>${esc(kw.page || report.websiteUrl)}</small></td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>`
+      : '';
+
     const offPageHtml = report.offPageData
-      ? `<h2>Off-Page SEO &amp; Referral Traffic Sources</h2><p><strong>Domain Authority:</strong> ${report.offPageData.summary.domainAuthority} | <strong>Referring Domains:</strong> ${report.offPageData.summary.referringDomainsCount} | <strong>Backlinks:</strong> ${report.offPageData.summary.backlinksCount} | <strong>Monthly Referral Visits:</strong> ${report.offPageData.summary.monthlyReferralVisits}</p><ul>${(report.offPageData.referralSources || []).map((s: any) => `<li><strong>${s.sourceName}</strong> (${s.sourceType}) — ${s.visits} visits (${s.trafficSharePercent}%)</li>`).join('')}</ul><h2>Final Business Growth Solutions (Off-Page, On-Page, Technical SEO)</h2>${[
+      ? `<h2>Off-Page SEO &amp; Referral Traffic Sources</h2>
+        <p><strong>Domain Authority:</strong> ${esc(report.offPageData.summary?.domainAuthority)}/100 |
+           <strong>Referring Domains:</strong> ${esc(report.offPageData.summary?.referringDomainsCount)} |
+           <strong>Backlinks:</strong> ${esc(report.offPageData.summary?.backlinksCount)} |
+           <strong>Monthly Referral Visits:</strong> ${esc(report.offPageData.summary?.monthlyReferralVisits)}</p>
+        <table>
+          <thead><tr><th>Source / Platform</th><th>Category</th><th>Visits</th><th>Traffic Share</th><th>Investment Priority</th><th>Recommended Action</th></tr></thead>
+          <tbody>
+            ${(report.offPageData.referralSources || [])
+              .map(
+                (s: any) => `<tr>
+                  <td><strong>${esc(s.sourceName)}</strong></td>
+                  <td>${esc(s.sourceType)}</td>
+                  <td>${esc(s.visits)}</td>
+                  <td>${esc(s.trafficSharePercent)}%</td>
+                  <td>${esc(s.investmentPriority || 'Recommended')}</td>
+                  <td>${esc(s.investmentAction || s.topLandingPage || '-')}</td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+        <h2>Complete Business Growth Solutions (Off-Page, On-Page, Technical SEO)</h2>
+        ${[
           { label: 'Off-Page SEO Solutions', items: report.offPageData.businessGrowthSolutions?.offPageSolutions || [] },
           { label: 'On-Page SEO Solutions', items: report.offPageData.businessGrowthSolutions?.onPageSolutions || [] },
           { label: 'Technical SEO Solutions', items: report.offPageData.businessGrowthSolutions?.technicalSolutions || [] },
@@ -882,12 +994,16 @@ export const exportClientReport = (report: any, format: 'html' | 'json' | 'csv-i
           .map(
             (g) =>
               `<h3>${g.label}</h3><ul>${g.items
-                .map((it: any) => `<li><strong>[${it.priority}] ${it.title}</strong> — ${it.businessImpact}<br/>Steps: ${(it.steps || []).join(' • ')}</li>`)
+                .map(
+                  (it: any) =>
+                    `<li><strong>[${esc(it.priority)}] ${esc(it.title)}</strong> — ${esc(it.businessImpact)}<br/><small><strong>Steps:</strong> ${(it.steps || []).map(esc).join(' &bull; ')}</small></li>`
+                )
                 .join('')}</ul>`
           )
           .join('')}`
       : '';
-    content = `<!doctype html><html><head><meta charset="utf-8"><title>SEO Report - ${report.websiteUrl}</title><style>body{font-family:system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;line-height:1.6;color:#0f172a}h1{color:#4f46e5}h2{margin-top:28px;color:#1e293b}h3{color:#4338ca}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:16px 0}</style></head><body><h1>SEO Intelligence Report</h1><p><strong>Website:</strong> ${report.websiteUrl}<br/><strong>Report ID:</strong> ${report.reportId}<br/><strong>Date:</strong> ${report.auditDate}</p><div class="card"><h2>Overall Score: ${report.scores?.overall}/100 (${report.scores?.grade})</h2><p>Crawlability: ${report.scores?.crawlability} | On-Page: ${report.scores?.onPage} | Technical: ${report.scores?.technical} | Security: ${report.scores?.security}</p></div><h2>Detected Issues (${(report.issues || []).length})</h2><ul>${issuesHtml}</ul>${offPageHtml}</body></html>`;
+
+    content = `<!doctype html><html><head><meta charset="utf-8"><title>SEO Report - ${esc(report.websiteUrl)}</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:1050px;margin:32px auto;padding:0 24px;line-height:1.55;color:#0f172a;background:#fff}h1{color:#4f46e5;margin-bottom:6px}h2{margin-top:28px;color:#1e293b;border-bottom:2px solid #e2e8f0;padding-bottom:6px}h3{color:#4338ca;margin-top:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;text-align:center}.val{font-size:24px;font-weight:700;color:#4f46e5}.lbl{font-size:11px;text-transform:uppercase;color:#64748b;margin-top:4px}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase}.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase}.badge-critical{background:#fee2e2;color:#b91c1c}.badge-high{background:#ffedd5;color:#c2410c}.badge-medium{background:#fef3c7;color:#a16207}.badge-low{background:#dbeafe;color:#1d4ed8}li{margin-bottom:8px}</style></head><body><h1>SEO Intelligence Complete Report</h1><p><strong>Website:</strong> ${esc(report.websiteUrl)}<br/><strong>Report ID:</strong> ${esc(report.reportId)}<br/><strong>Generated:</strong> ${esc(report.auditDate ? new Date(report.auditDate).toLocaleString() : new Date().toLocaleString())}</p><div class="grid"><div class="card"><div class="val">${esc(report.scores?.overall ?? 0)}</div><div class="lbl">Overall (${esc(report.scores?.grade || 'Summary')})</div></div><div class="card"><div class="val">${esc(report.scores?.crawlability ?? 0)}</div><div class="lbl">Crawlability</div></div><div class="card"><div class="val">${esc(report.scores?.onPage ?? 0)}</div><div class="lbl">On-Page SEO</div></div><div class="card"><div class="val">${esc(report.scores?.technical ?? 0)}</div><div class="lbl">Technical SEO</div></div><div class="card"><div class="val">${esc(report.scores?.contentQuality ?? report.scores?.content ?? 0)}</div><div class="lbl">Content Quality</div></div><div class="card"><div class="val">${esc(report.scores?.security ?? 0)}</div><div class="lbl">Security</div></div><div class="card"><div class="val">${esc(pagesCrawled)}</div><div class="lbl">Pages Crawled</div></div><div class="card"><div class="val">${esc(totalIssues)}</div><div class="lbl">Total Issues</div></div></div>${searchHtml}${keywordsHtml}<h2>Detected SEO Issues (${(report.issues || []).length})</h2><table><thead><tr><th>Severity</th><th>Category</th><th>Issue &amp; Explanation</th><th>Affected</th><th>Recommended Fix</th></tr></thead><tbody>${issuesHtml}</tbody></table>${offPageHtml}</body></html>`;
   }
 
   const blob = new Blob([content], { type: mime });
@@ -895,10 +1011,13 @@ export const exportClientReport = (report: any, format: 'html' | 'json' | 'csv-i
   const a = document.createElement('a');
   a.href = url;
   a.download = `seo-audit-${report.reportId || 'report'}.${ext}`;
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
 };
 
 export const handleClientSeoRequest = async (config: AxiosRequestConfig): Promise<{ status: number; data: any }> => {
