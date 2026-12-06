@@ -5,6 +5,7 @@ import {
   OffPageSEOView,
   BusinessGrowthSolutionsSection,
 } from '../components/OffPageAndSolutionsView';
+import { DownloadReportButton } from '../components/DownloadReportButton';
 
 export const OffPageDashboard: React.FC = () => {
   const [audits, setAudits] = useState<any[]>([]);
@@ -65,17 +66,23 @@ export const OffPageDashboard: React.FC = () => {
           </p>
         </div>
 
-        <select
-          value={selectedAuditId}
-          onChange={(e) => setSelectedAuditId(e.target.value)}
-          className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-        >
-          {audits.map((a) => (
-            <option key={a._id} value={a._id}>
-              {a.rootUrl} ({new Date(a.createdAt).toLocaleDateString()})
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={selectedAuditId}
+            onChange={(e) => setSelectedAuditId(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+          >
+            {audits.map((a) => (
+              <option key={a._id} value={a._id}>
+                {a.rootUrl} ({new Date(a.createdAt).toLocaleDateString()})
+              </option>
+            ))}
+          </select>
+
+          {selectedAuditId && (
+            <DownloadReportButton auditId={selectedAuditId} label="Download SEO Report" showFormats />
+          )}
+        </div>
       </div>
 
       {loading && (
@@ -92,6 +99,12 @@ export const OffPageDashboard: React.FC = () => {
             websiteUrl={targetUrl}
             solutions={offPageData.businessGrowthSolutions}
           />
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="text-xs text-slate-300">
+              <span className="font-bold text-white">Save Off-Page &amp; Business Growth Report:</span> Download the complete SEO audit report including all referral sources and recommendations.
+            </div>
+            <DownloadReportButton auditId={selectedAuditId} label="Download Complete SEO Report" showFormats />
+          </div>
         </>
       )}
 

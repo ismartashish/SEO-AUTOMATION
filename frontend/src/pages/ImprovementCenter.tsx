@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { DownloadReportButton } from '../components/DownloadReportButton';
 import {
   CheckSquare,
   Clock,
@@ -164,6 +165,10 @@ export const ImprovementCenter: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
             <span>{generating ? 'Regenerating...' : 'Regenerate Plan'}</span>
           </button>
+
+          {selectedAuditId && (
+            <DownloadReportButton auditId={selectedAuditId} label="Download SEO Report" />
+          )}
         </div>
       </div>
 

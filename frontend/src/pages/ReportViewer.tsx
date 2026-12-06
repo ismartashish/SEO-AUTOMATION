@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
-import { exportClientReport } from '../services/clientSeoEngine';
 import { BrowserCrypto } from '../crypto/webCrypto';
 import {
-  Download,
   Sparkles,
   ShieldCheck,
   Globe,
@@ -24,6 +22,7 @@ import {
   OffPageSEOView,
   BusinessGrowthSolutionsSection,
 } from '../components/OffPageAndSolutionsView';
+import { DownloadReportButton } from '../components/DownloadReportButton';
 
 export const ReportViewer: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -98,15 +97,6 @@ export const ReportViewer: React.FC = () => {
     }
   };
 
-  const [downloadedFormat, setDownloadedFormat] = useState<string | null>(null);
-
-  const handleExport = (format: 'html' | 'json' | 'csv-issues' | 'csv-urls') => {
-    if (!report) return;
-    exportClientReport(report, format);
-    setDownloadedFormat(format.toUpperCase());
-    setTimeout(() => setDownloadedFormat(null), 2500);
-  };
-
   if (loading) {
     return (
       <div className="p-16 text-center space-y-4">
@@ -172,37 +162,11 @@ export const ReportViewer: React.FC = () => {
 
         {/* 2 Prominent Required Action Buttons + Quick Export Formats */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => handleExport('html')}
-            disabled={!report}
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-lg shadow-emerald-600/25 transition disabled:opacity-50"
-          >
-            <Download className="w-4 h-4" />
-            <span>
-              {downloadedFormat === 'HTML' ? 'SEO REPORT DOWNLOADED' : 'DOWNLOAD COMPLETE SEO REPORT'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleExport('csv-issues')}
-            disabled={!report}
-            title="Download Issues CSV"
-            className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50"
-          >
-            {downloadedFormat === 'CSV-ISSUES' ? 'CSV Saved' : 'Issues CSV'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleExport('json')}
-            disabled={!report}
-            title="Download Complete JSON Report"
-            className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50"
-          >
-            {downloadedFormat === 'JSON' ? 'JSON Saved' : 'JSON'}
-          </button>
+          <DownloadReportButton
+            report={report}
+            label="DOWNLOAD COMPLETE SEO REPORT"
+            showFormats
+          />
 
           <button
             type="button"
@@ -596,19 +560,29 @@ export const ReportViewer: React.FC = () => {
 
       {/* Tab 1: Google Search Console Performance */}
       {viewerTab === 'gsc' && (
-        <GSCPerformanceView
-          targetUrl={report.websiteUrl}
-          initialData={report.googleSearchData}
-        />
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <DownloadReportButton report={report} label="Download SEO Report" showFormats />
+          </div>
+          <GSCPerformanceView
+            targetUrl={report.websiteUrl}
+            initialData={report.googleSearchData}
+          />
+        </div>
       )}
 
       {/* Tab 2: Off-Page SEO & Referral Sources */}
       {viewerTab === 'offpage' && (
-        <OffPageSEOView
-          targetUrl={report.websiteUrl}
-          offPageData={report.offPageData}
-          topKeywords={report.googleSearchData?.topKeywords || []}
-        />
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <DownloadReportButton report={report} label="Download SEO Report" showFormats />
+          </div>
+          <OffPageSEOView
+            targetUrl={report.websiteUrl}
+            offPageData={report.offPageData}
+            topKeywords={report.googleSearchData?.topKeywords || []}
+          />
+        </div>
       )}
 
       {/* Tab 3: Browser-Side E2EE Section */}
@@ -658,6 +632,7 @@ export const ReportViewer: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <DownloadReportButton report={report} label="Download SEO Report" />
             <select
               value={activeSeverity}
               onChange={(e) => setActiveSeverity(e.target.value)}
@@ -784,6 +759,17 @@ export const ReportViewer: React.FC = () => {
           solutions={report.offPageData.businessGrowthSolutions}
         />
       )}
+
+      {/* Bottom Report Download Bar */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xl">
+        <div>
+          <h3 className="text-sm font-bold text-white">Ready to share or archive this SEO audit?</h3>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Download the complete HTML SEO report, Issues CSV, or JSON dataset for {report.websiteUrl}.
+          </p>
+        </div>
+        <DownloadReportButton report={report} label="DOWNLOAD COMPLETE SEO REPORT" showFormats />
+      </div>
     </div>
   );
 };

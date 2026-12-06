@@ -25,6 +25,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { GSCPerformanceView } from '../components/GSCPerformanceView';
+import { DownloadReportButton } from '../components/DownloadReportButton';
 
 export const SearchEngineDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'comparison' | 'google' | 'bing' | 'yahoo'>('comparison');
@@ -171,6 +172,10 @@ export const SearchEngineDashboard: React.FC = () => {
               <option value="1y">Last 1 year</option>
             </select>
           </div>
+
+          {selectedAuditId && (
+            <DownloadReportButton auditId={selectedAuditId} label="Download SEO Report" showFormats />
+          )}
         </div>
       </div>
 
@@ -790,6 +795,15 @@ export const SearchEngineDashboard: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {!loading && selectedAuditId && searchData && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="text-xs text-slate-300">
+            <span className="font-bold text-white">Export Full Search &amp; SEO Report:</span> Download HTML, Issues CSV, or JSON with search rankings and growth solutions.
+          </div>
+          <DownloadReportButton auditId={selectedAuditId} label="Download Complete SEO Report" showFormats />
         </div>
       )}
     </div>
