@@ -213,7 +213,24 @@ const buildDomainMetrics = (rootUrl: string, parsedData?: {
         affectedUrls: [rootUrl],
       });
     }
-    if ((parsedData.wordCount ?? 350) < 250) {
+    const isSpaShell = (parsedData.wordCount ?? 0) < 25 && (parsedData.h1Count ?? 0) === 0;
+    if (isSpaShell) {
+      const hasGoodMeta = Boolean(parsedData.title && parsedData.title.length >= 15 && parsedData.description && parsedData.description.length >= 50);
+      contentQuality -= hasGoodMeta ? 8 : 18;
+      issues.push({
+        id: 'CONTENT_SPA_SHELL',
+        category: 'Content',
+        severity: 'Medium',
+        name: 'Client-Side Rendered SPA (No Server-Rendered Text)',
+        affectedCount: 1,
+        explanation: `Raw HTML on ${rootUrl} returned ${parsedData.wordCount ?? 0} visible words because content is rendered by JavaScript. ${hasGoodMeta ? 'Head metadata (title & description) is present.' : 'Head metadata is also incomplete.'}`,
+        whyItMatters: 'Search engines and AI crawlers that do not execute JavaScript may see an empty page shell.',
+        recommendedSolution: 'Enable Server-Side Rendering (SSR), Static Site Generation (SSG), or prerendering for key landing pages.',
+        implementationSteps: ['Pre-render critical landing pages or migrate to SSR/SSG so bots see full HTML immediately.'],
+        difficulty: 'Medium',
+        affectedUrls: [rootUrl],
+      });
+    } else if ((parsedData.wordCount ?? 350) < 250) {
       contentQuality -= 14;
       issues.push({
         id: 'CONTENT_THIN_PAGE',
