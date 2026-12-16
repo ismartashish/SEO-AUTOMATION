@@ -992,7 +992,7 @@ export const exportClientReport = (report: any, format: 'html' | 'json' | 'csv-i
                   <td>${esc(engines[k].clicks ?? 0)}</td>
                   <td>${esc(engines[k].impressions ?? 0)}</td>
                   <td>${esc(engines[k].ctr ?? '0%')}</td>
-                  <td>#${esc(engines[k].avgPosition ?? '-')}</td>
+                  <td>#${esc(String(engines[k].avgPosition ?? '-').replace(/^#+/, ''))}</td>
                 </tr>`
               )
               .join('')}
@@ -1014,8 +1014,8 @@ export const exportClientReport = (report: any, format: 'html' | 'json' | 'csv-i
                 (kw: any) => `<tr>
                   <td><strong>#${esc(Math.round(kw.position ?? 0) || '-')}</strong></td>
                   <td>${esc(kw.keyword || kw.query)}</td>
-                  <td>${esc(kw.clicks ?? 0)}</td>
-                  <td>${esc(kw.impressions ?? 0)}</td>
+                  <td>${esc(kw.clicks ?? kw.projectedClicks ?? 0)}</td>
+                  <td>${esc(kw.impressions ?? kw.projectedImpressions ?? 0)}</td>
                   <td>${esc(kw.ctr ?? '0%')}</td>
                   <td><small>${esc(kw.page || report.websiteUrl)}</small></td>
                 </tr>`
