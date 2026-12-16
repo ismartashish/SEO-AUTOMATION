@@ -309,12 +309,39 @@ const buildDomainMetrics = (rootUrl: string, parsedData?: {
     grade: getGrade(overall),
   };
 
-  // Search analytics calibration
-  let gMetrics = { totalClicks: 18, totalImpressions: 260, averageCtr: 0.069, averagePosition: 12.4 };
+  // Search analytics calibration derived from live crawl signals
+  const overallFactor = Math.max(0.4, (scores.overall || 70) / 100);
+  const wordFactor = Math.min(2.5, Math.max(0.5, (parsedData?.wordCount || 250) / 400));
+  const estImpressions = Math.round(180 * overallFactor * wordFactor);
+  const estCtr = Number((0.045 + overallFactor * 0.035).toFixed(3));
+  const estClicks = Math.max(1, Math.round(estImpressions * estCtr));
+  const estPosition = Number((18 - overallFactor * 8).toFixed(1));
+
+  let gMetrics = {
+    totalClicks: estClicks,
+    totalImpressions: estImpressions,
+    averageCtr: estCtr,
+    averagePosition: estPosition,
+  };
+
+  const extractedPhrases: string[] = [];
+  if (parsedData?.title) {
+    const cleanTitle = parsedData.title.split(/[|\-–—:]/)[0].trim().toLowerCase();
+    if (cleanTitle && cleanTitle.length > 3 && cleanTitle.length <= 55) extractedPhrases.push(cleanTitle);
+  }
+  if (parsedData?.description && parsedData.description.trim().length > 3) {
+    const cleanDesc = parsedData.description.split(/[.,;!?]/)[0].trim().toLowerCase().slice(0, 55);
+    if (cleanDesc.length > 3 && !extractedPhrases.includes(cleanDesc)) extractedPhrases.push(cleanDesc);
+  }
+
   let topKeywords: any[] = [
-    { keyword: `${brand}`, searchIntent: 'Navigational', position: 2.1, projectedClicks: 10, projectedImpressions: 90, ctr: 0.111, tier: 'Top 3' },
-    { keyword: `${brand} official`, searchIntent: 'Navigational', position: 4.5, projectedClicks: 5, projectedImpressions: 85, ctr: 0.059, tier: 'Positions 4-20' },
-    { keyword: `${hostname} platform`, searchIntent: 'Commercial', position: 8.2, projectedClicks: 3, projectedImpressions: 85, ctr: 0.035, tier: 'Positions 4-20' },
+    { keyword: `${brand}`, searchIntent: 'Navigational', position: Number(Math.max(1.2, estPosition - 7).toFixed(1)), projectedClicks: Math.max(1, Math.round(estClicks * 0.45)), projectedImpressions: Math.round(estImpressions * 0.35), ctr: Number((estCtr * 1.4).toFixed(3)), tier: 'Top 3' },
+    ...(extractedPhrases[0]
+      ? [{ keyword: extractedPhrases[0], searchIntent: 'Commercial', position: Number((estPosition - 2.5).toFixed(1)), projectedClicks: Math.max(0, Math.round(estClicks * 0.3)), projectedImpressions: Math.round(estImpressions * 0.35), ctr: estCtr, tier: 'Positions 4-20' }]
+      : [{ keyword: `${brand} services`, searchIntent: 'Commercial', position: Number((estPosition - 2.5).toFixed(1)), projectedClicks: Math.max(0, Math.round(estClicks * 0.3)), projectedImpressions: Math.round(estImpressions * 0.35), ctr: estCtr, tier: 'Positions 4-20' }]),
+    ...(extractedPhrases[1]
+      ? [{ keyword: extractedPhrases[1], searchIntent: 'Informational', position: Number((estPosition + 1.5).toFixed(1)), projectedClicks: Math.max(0, Math.round(estClicks * 0.25)), projectedImpressions: Math.round(estImpressions * 0.3), ctr: Number((estCtr * 0.7).toFixed(3)), tier: 'Positions 4-20' }]
+      : [{ keyword: `${hostname}`, searchIntent: 'Navigational', position: Number((estPosition + 1.5).toFixed(1)), projectedClicks: Math.max(0, Math.round(estClicks * 0.25)), projectedImpressions: Math.round(estImpressions * 0.3), ctr: Number((estCtr * 0.7).toFixed(3)), tier: 'Positions 4-20' }]),
   ];
 
   if (isJobgen) {
