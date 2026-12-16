@@ -902,17 +902,43 @@ export const exportClientReport = (report: any, format: 'html' | 'json' | 'csv-i
     const totalIssues = report.totals?.totalIssues ?? (report.issues || []).length;
 
     const issuesHtml = (report.issues || [])
-      .map(
-        (i: any) =>
-          `<tr>
-            <td><span class="badge badge-${esc(i.severity)}">${esc(i.severity)}</span></td>
+      .map((i: any) => {
+        const urls = (i.affectedUrls || []).slice(0, 5);
+        const urlListHtml = urls.length
+          ? `<div style="margin-top:6px"><small><strong>Affected URLs:</strong> ${urls.map((u: string) => `<code>${esc(u)}</code>`).join(', ')}${(i.affectedUrls || []).length > 5 ? ` (+${(i.affectedUrls || []).length - 5} more)` : ''}</small></div>`
+          : '';
+        const aiFixHtml = i.aiSolution || i.codeExample
+          ? `<div style="margin-top:6px;background:#f1f5f9;padding:8px;border-radius:6px"><small><strong>AI Solution:</strong> ${esc(i.aiSolution || i.recommendedSolution)}</small>${i.codeExample ? `<pre style="margin:6px 0 0;font-size:11px;overflow-x:auto"><code>${esc(i.codeExample)}</code></pre>` : ''}</div>`
+          : '';
+        return `<tr>
+            <td><span class="badge badge-${esc((i.severity || 'medium').toLowerCase())}">${esc(i.severity)}</span></td>
             <td>${esc(i.category)}</td>
-            <td><strong>${esc(i.name)}</strong><br><small>${esc(i.explanation)}</small></td>
+            <td><strong>${esc(i.name)}</strong><br><small>${esc(i.explanation)}</small>${urlListHtml}</td>
             <td>${esc(i.affectedCount || (i.affectedUrls || []).length || 1)}</td>
-            <td>${esc(i.recommendedSolution)}</td>
-          </tr>`
-      )
+            <td>${esc(i.recommendedSolution)}${aiFixHtml}</td>
+          </tr>`;
+      })
       .join('');
+
+    const aiPlan = buildImprovementPlan(report.auditId || 'report', report.websiteUrl, report.scores || {}, report.issues || []);
+    const aiPlanHtml = (aiPlan.tasks || []).length
+      ? `<h2>AI-Generated Issue Solutions &amp; Step-by-Step Action Plan</h2>
+        ${(aiPlan.tasks || [])
+          .map(
+            (t: any) => `<div class="ai-task-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                <strong>[${esc(t.priority)}] ${esc(t.title)}</strong>
+                <small style="color:#64748b">Role: ${esc(t.assignedRole)} &bull; Effort: ${esc(t.estimatedEffort)}</small>
+              </div>
+              <p style="margin:4px 0"><strong>Problem:</strong> ${esc(t.problem)}</p>
+              <p style="margin:4px 0"><strong>Why it matters:</strong> ${esc(t.explanation)}</p>
+              <p style="margin:4px 0"><strong>AI Step-by-Step Fix:</strong> ${esc(t.exactInstructions)}</p>
+              ${t.codeExample ? `<pre><code>${esc(t.codeExample)}</code></pre>` : ''}
+              <p style="margin:4px 0"><small><strong>Expected Impact:</strong> ${esc(t.expectedImpact)}<br/><strong>How to Verify:</strong> ${esc(t.verificationMethod)}</small></p>
+            </div>`
+          )
+          .join('')}`
+      : '';
 
     const engines = report.searchComparison?.engines;
     const searchHtml = engines
@@ -1003,7 +1029,7 @@ export const exportClientReport = (report: any, format: 'html' | 'json' | 'csv-i
           .join('')}`
       : '';
 
-    content = `<!doctype html><html><head><meta charset="utf-8"><title>SEO Report - ${esc(report.websiteUrl)}</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:1050px;margin:32px auto;padding:0 24px;line-height:1.55;color:#0f172a;background:#fff}h1{color:#4f46e5;margin-bottom:6px}h2{margin-top:28px;color:#1e293b;border-bottom:2px solid #e2e8f0;padding-bottom:6px}h3{color:#4338ca;margin-top:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;text-align:center}.val{font-size:24px;font-weight:700;color:#4f46e5}.lbl{font-size:11px;text-transform:uppercase;color:#64748b;margin-top:4px}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase}.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase}.badge-critical{background:#fee2e2;color:#b91c1c}.badge-high{background:#ffedd5;color:#c2410c}.badge-medium{background:#fef3c7;color:#a16207}.badge-low{background:#dbeafe;color:#1d4ed8}li{margin-bottom:8px}</style></head><body><h1>SEO Intelligence Complete Report</h1><p><strong>Website:</strong> ${esc(report.websiteUrl)}<br/><strong>Report ID:</strong> ${esc(report.reportId)}<br/><strong>Generated:</strong> ${esc(report.auditDate ? new Date(report.auditDate).toLocaleString() : new Date().toLocaleString())}</p><div class="grid"><div class="card"><div class="val">${esc(report.scores?.overall ?? 0)}</div><div class="lbl">Overall (${esc(report.scores?.grade || 'Summary')})</div></div><div class="card"><div class="val">${esc(report.scores?.crawlability ?? 0)}</div><div class="lbl">Crawlability</div></div><div class="card"><div class="val">${esc(report.scores?.onPage ?? 0)}</div><div class="lbl">On-Page SEO</div></div><div class="card"><div class="val">${esc(report.scores?.technical ?? 0)}</div><div class="lbl">Technical SEO</div></div><div class="card"><div class="val">${esc(report.scores?.contentQuality ?? report.scores?.content ?? 0)}</div><div class="lbl">Content Quality</div></div><div class="card"><div class="val">${esc(report.scores?.security ?? 0)}</div><div class="lbl">Security</div></div><div class="card"><div class="val">${esc(pagesCrawled)}</div><div class="lbl">Pages Crawled</div></div><div class="card"><div class="val">${esc(totalIssues)}</div><div class="lbl">Total Issues</div></div></div>${searchHtml}${keywordsHtml}<h2>Detected SEO Issues (${(report.issues || []).length})</h2><table><thead><tr><th>Severity</th><th>Category</th><th>Issue &amp; Explanation</th><th>Affected</th><th>Recommended Fix</th></tr></thead><tbody>${issuesHtml}</tbody></table>${offPageHtml}</body></html>`;
+    content = `<!doctype html><html><head><meta charset="utf-8"><title>SEO Report - ${esc(report.websiteUrl)}</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:1050px;margin:32px auto;padding:0 24px;line-height:1.55;color:#0f172a;background:#fff}h1{color:#4f46e5;margin-bottom:6px}h2{margin-top:28px;color:#1e293b;border-bottom:2px solid #e2e8f0;padding-bottom:6px}h3{color:#4338ca;margin-top:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;text-align:center}.val{font-size:24px;font-weight:700;color:#4f46e5}.lbl{font-size:11px;text-transform:uppercase;color:#64748b;margin-top:4px}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase}.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase}.badge-critical{background:#fee2e2;color:#b91c1c}.badge-high{background:#ffedd5;color:#c2410c}.badge-medium{background:#fef3c7;color:#a16207}.badge-low{background:#dbeafe;color:#1d4ed8}.ai-task-card{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #4f46e5;border-radius:8px;padding:14px 16px;margin:12px 0;font-size:13px}pre{background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:6px;overflow-x:auto;font-size:12px}code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}li{margin-bottom:8px}</style></head><body><h1>SEO Intelligence Complete Report</h1><p><strong>Website:</strong> ${esc(report.websiteUrl)}<br/><strong>Report ID:</strong> ${esc(report.reportId)}<br/><strong>Generated:</strong> ${esc(report.auditDate ? new Date(report.auditDate).toLocaleString() : new Date().toLocaleString())}</p><div class="grid"><div class="card"><div class="val">${esc(report.scores?.overall ?? 0)}</div><div class="lbl">Overall (${esc(report.scores?.grade || 'Summary')})</div></div><div class="card"><div class="val">${esc(report.scores?.crawlability ?? 0)}</div><div class="lbl">Crawlability</div></div><div class="card"><div class="val">${esc(report.scores?.onPage ?? 0)}</div><div class="lbl">On-Page SEO</div></div><div class="card"><div class="val">${esc(report.scores?.technical ?? 0)}</div><div class="lbl">Technical SEO</div></div><div class="card"><div class="val">${esc(report.scores?.contentQuality ?? report.scores?.content ?? 0)}</div><div class="lbl">Content Quality</div></div><div class="card"><div class="val">${esc(report.scores?.security ?? 0)}</div><div class="lbl">Security</div></div><div class="card"><div class="val">${esc(pagesCrawled)}</div><div class="lbl">Pages Crawled</div></div><div class="card"><div class="val">${esc(totalIssues)}</div><div class="lbl">Total Issues</div></div></div>${searchHtml}${keywordsHtml}<h2>Detected SEO Issues (${(report.issues || []).length})</h2><table><thead><tr><th>Severity</th><th>Category</th><th>Issue &amp; Explanation</th><th>Affected</th><th>Recommended Fix</th></tr></thead><tbody>${issuesHtml}</tbody></table>${aiPlanHtml}${offPageHtml}</body></html>`;
   }
 
   const blob = new Blob([content], { type: mime });
