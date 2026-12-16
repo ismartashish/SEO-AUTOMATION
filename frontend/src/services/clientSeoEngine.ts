@@ -607,7 +607,17 @@ const buildClientOffPageData = (
       { referringDomain: githubUrl ? 'github.com' : 'linkedin.com', targetUrl: websiteUrl, anchorText: `${brand} Official Site`, authorityScore: 95, linkType: 'Nofollow', placement: 'Social / Organization Profile' },
       { referringDomain: 'medium.com', targetUrl: websiteUrl, anchorText: hostname, authorityScore: 94, linkType: 'Nofollow', placement: 'Industry Feature Article' },
     ];
-    summary = { domainAuthority: Math.min(85, Math.max(15, Math.round((scores?.overall || 70) * 0.45))), backlinksCount: 14, referringDomainsCount: 7, dofollowPercent: 50, socialMentionsCount: 12, monthlyReferralVisits: referralSources.reduce((acc, s) => acc + s.visits, 0), topAcquisitionChannel: 'Google Search & Direct/App Shares' };
+    const extCount = externalLinks.length;
+    const linkedSocials = socialAndAppSignals.filter((s) => s.status === 'Linked').length;
+    summary = {
+      domainAuthority: Math.min(85, Math.max(15, Math.round((scores?.overall || 70) * 0.45 + extCount * 0.5))),
+      backlinksCount: Math.max(4, Math.round((scores?.overall || 60) * 0.22 + extCount * 1.5)),
+      referringDomainsCount: Math.max(2, Math.round((scores?.overall || 60) * 0.1 + extCount * 0.8)),
+      dofollowPercent: Math.min(75, Math.max(25, Math.round(40 + (scores?.technical || 70) * 0.2))),
+      socialMentionsCount: Math.max(3, linkedSocials * 4 + Math.round((scores?.contentQuality || 60) * 0.1)),
+      monthlyReferralVisits: referralSources.reduce((acc, s) => acc + s.visits, 0),
+      topAcquisitionChannel: linkedSocials >= 2 ? 'Google Search & Linked Socials' : 'Google Search & Direct/App Shares',
+    };
   }
 
   const missingTitleOrDesc = issues.some((i) => i.id.includes('TITLE') || i.id.includes('DESC') || i.id.includes('META'));
