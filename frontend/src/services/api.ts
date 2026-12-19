@@ -6,9 +6,12 @@ import {
 } from './clientSeoEngine';
 
 const rawApiUrl = (import.meta as any).env?.VITE_API_URL?.trim();
+const isDev = Boolean((import.meta as any).env?.DEV);
 export const API_BASE = rawApiUrl
   ? `${rawApiUrl.replace(/\/+$/, '').replace(/\/api\/v1$/, '')}/api/v1`
-  : '/api/v1';
+  : isDev
+    ? '/api/v1'
+    : 'https://seo-checkerr-backend.onrender.com/api/v1';
 
 const runClientAdapter = async (cfg: AxiosRequestConfig): Promise<AxiosResponse> => {
   const result = await handleClientSeoRequest(cfg);
